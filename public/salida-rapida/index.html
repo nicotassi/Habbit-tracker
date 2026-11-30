@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salida rápida</title>
+<meta name="theme-color" content="#2459a8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salida">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo, directo, la Palabra en primer plano; de a un paso por pantalla.
+   IDEA: una salida de emergencia ("dará también juntamente con la tentación la salida", 1 Co 10:13).
+   PICTURE: la herramienta misma; respiración con un versículo partido en dos, temporizador con versículos que rotan.
+   COLOUR and TYPE: blanco / noche profunda, tinta casi negra, azul sereno (ansiedad) y coral cálido (caída). Fraunces para títulos y versículos, Inter para el resto.
+   LAYOUT: una columna para el celular, botones grandes abajo al alcance del pulgar. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1419);--ink:light-dark(#14181d,#eef1f4);--mute:light-dark(#5b6570,#9aa6b2);--line:light-dark(#e3e7eb,#25303a);--card:light-dark(#f3f6f8,#18212a);--a:light-dark(#2459a8,#7fb0f5);--aBg:light-dark(#e6eefa,#162a45);--c:light-dark(#c2410c,#ff9a6b);--cBg:light-dark(#fdece3,#3a2116);--k:var(--a);--kBg:var(--aBg)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:28px 20px 40px;min-height:100vh;display:flex;flex-direction:column}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,8vw,44px)}h2{font-size:clamp(28px,7vw,36px)}
+.sub{color:var(--mute);margin:10px 0 0}
+.lead{margin-top:18px;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:19px;line-height:1.45}
+.lead small,.verse small{display:block;font:500 13px/1.4 Inter,system-ui,sans-serif;font-style:normal;color:var(--mute);margin-top:6px}
+.doors{display:grid;gap:14px;margin-top:24px}
+.door{all:unset;cursor:pointer;display:block;border-radius:20px;padding:24px 22px;min-height:44px}
+.door b{display:block;font-family:Fraunces,Georgia,serif;font-size:26px;line-height:1.1;font-weight:600}
+.door span{display:block;margin-top:6px;font-size:15px;color:var(--ink);opacity:.8}
+.door.a{background:var(--aBg);color:var(--a)}.door.c{background:var(--cBg);color:var(--c)}
+.door:focus-visible,.btn:focus-visible,.chip:focus-visible,.vbox:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.vbox{all:unset;cursor:pointer;display:block;margin-top:22px;padding:18px;border-radius:16px;background:var(--card);box-sizing:border-box;width:100%}
+.vbox .lbl{font-size:13px;color:var(--mute);font-weight:500}
+.vbox .v{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:18px;line-height:1.45;margin-top:6px}
+.vbox .r{font-size:13px;color:var(--mute);margin-top:6px}
+.stats{margin-top:24px;border-top:1px solid var(--line);padding-top:18px;color:var(--mute);font-size:14px}
+.stats strong{color:var(--ink);font-size:20px;font-weight:600}
+.row{display:flex;gap:18px;flex-wrap:wrap}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.prog{flex:1;height:6px;border-radius:6px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--k);transition:width .3s}
+.x{all:unset;cursor:pointer;color:var(--mute);font-size:14px;padding:10px 4px}
+.step{flex:1}
+.step p{font-size:17px;margin:14px 0 0}
+.verse{margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--kBg);font-family:Fraunces,Georgia,serif;font-style:italic;font-size:18px;line-height:1.45}
+.say{margin-top:16px;padding:16px 18px;border-left:4px solid var(--k);background:var(--card);border-radius:0 14px 14px 0;font-size:18px;font-weight:500}
+.fig{display:grid;place-items:center;margin:22px 0 4px;min-height:250px}
+.circ{width:230px;height:230px;border-radius:50%;background:var(--kBg);display:grid;place-items:center;transform:scale(.62);transition:transform 4s ease-in-out}
+.circ span{display:block;text-align:center;padding:0 18px;font-family:Fraunces,Georgia,serif;font-style:italic;color:var(--k);font-size:20px;line-height:1.2;transform:scale(1.35);text-wrap:balance}
+.big{font-family:Fraunces,Georgia,serif;font-size:clamp(60px,20vw,88px);font-variant-numeric:tabular-nums;color:var(--k);line-height:1;white-space:nowrap}
+.tv{min-height:150px;transition:opacity .5s}
+.chips{display:grid;gap:10px;margin-top:18px}
+.chip{all:unset;cursor:pointer;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);min-height:44px;box-sizing:border-box}
+.chip[aria-pressed=true]{border-color:var(--k);background:var(--kBg)}
+.foot{display:grid;gap:10px;margin-top:28px}
+.btn{all:unset;cursor:pointer;text-align:center;padding:16px;border-radius:14px;font-weight:600;min-height:44px;box-sizing:border-box}
+.btn.p{background:var(--k);color:var(--bg)}.btn.s{color:var(--mute)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.hint{color:var(--mute);font-size:14px;margin-top:10px;text-align:center}
+.done{text-align:center;padding-top:32px}.done .verse{text-align:left}
+.note{font-size:12px;color:var(--mute);margin-top:18px}
+@media(prefers-reduced-motion:reduce){.circ,.prog i,.tv{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+{
+const app=document.getElementById('app');
+const store={get(){try{return JSON.parse(localStorage.getItem('salida')||'{}')}catch(e){return{}}},set(v){try{localStorage.setItem('salida',JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* Reina-Valera 1960 */
+const V={
+ '1co10':['No os ha sobrevenido ninguna tentación que no sea humana; pero fiel es Dios, que no os dejará ser tentados más de lo que podéis resistir, sino que dará también juntamente con la tentación la salida, para que podáis soportar.','1 Corintios 10:13'],
+ 'fil4':['Por nada estéis afanosos, sino sean conocidas vuestras peticiones delante de Dios en toda oración y ruego, con acción de gracias. Y la paz de Dios, que sobrepasa todo entendimiento, guardará vuestros corazones y vuestros pensamientos en Cristo Jesús.','Filipenses 4:6-7'],
+ 'isa41':['No temas, porque yo estoy contigo; no desmayes, porque yo soy tu Dios que te esfuerzo; siempre te ayudaré, siempre te sustentaré con la diestra de mi justicia.','Isaías 41:10'],
+ 'sal94':['En la multitud de mis pensamientos dentro de mí, tus consolaciones alegraban mi alma.','Salmo 94:19'],
+ 'isa26':['Tú guardarás en completa paz a aquel cuyo pensamiento en ti persevera; porque en ti ha confiado.','Isaías 26:3'],
+ 'jn14':['La paz os dejo, mi paz os doy; yo no os la doy como el mundo la da. No se turbe vuestro corazón, ni tenga miedo.','Juan 14:27'],
+ 'mt11':['Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.','Mateo 11:28'],
+ '2ti2':['Huye también de las pasiones juveniles, y sigue la justicia, la fe, el amor y la paz, con los que de corazón limpio invocan al Señor.','2 Timoteo 2:22'],
+ 'stg4':['Someteos, pues, a Dios; resistid al diablo, y huirá de vosotros.','Santiago 4:7'],
+ 'gal5':['Andad en el Espíritu, y no satisfagáis los deseos de la carne.','Gálatas 5:16'],
+ '1pe5':['Echando toda vuestra ansiedad sobre él, porque él tiene cuidado de vosotros.','1 Pedro 5:7'],
+ 'heb4':['Porque no tenemos un sumo sacerdote que no pueda compadecerse de nuestras debilidades, sino uno que fue tentado en todo según nuestra semejanza, pero sin pecado. Acerquémonos, pues, confiadamente al trono de la gracia, para alcanzar misericordia y hallar gracia para el oportuno socorro.','Hebreos 4:15-16'],
+ 'sal46':['Estad quietos, y conoced que yo soy Dios.','Salmo 46:10'],
+ 'sal34':['Cercano está Jehová a los quebrantados de corazón; y salva a los contritos de espíritu.','Salmo 34:18'],
+ 'fil413':['Todo lo puedo en Cristo que me fortalece.','Filipenses 4:13'],
+ 'sal121':['Alzaré mis ojos a los montes; ¿de dónde vendrá mi socorro? Mi socorro viene de Jehová, que hizo los cielos y la tierra.','Salmo 121:1-2'],
+ '2ti1':['Porque no nos ha dado Dios espíritu de cobardía, sino de poder, de amor y de dominio propio.','2 Timoteo 1:7'],
+ 'col3':['Y todo lo que hagáis, hacedlo de corazón, como para el Señor y no para los hombres.','Colosenses 3:23'],
+ 'gal6':['No nos cansemos, pues, de hacer bien; porque a su tiempo segaremos, si no desmayamos.','Gálatas 6:9'],
+ 'pr16':['Encomienda a Jehová tus obras, y tus pensamientos serán afirmados.','Proverbios 16:3'],
+ '1co15':['Mas gracias sean dadas a Dios, que nos da la victoria por medio de nuestro Señor Jesucristo.','1 Corintios 15:57'],
+ '1jn1':['Si confesamos nuestros pecados, él es fiel y justo para perdonar nuestros pecados, y limpiarnos de toda maldad.','1 Juan 1:9'],
+ '1jn2':['Hijitos míos, estas cosas os escribo para que no pequéis; y si alguno hubiere pecado, abogado tenemos para con el Padre, a Jesucristo el justo.','1 Juan 2:1'],
+ 'miq7':['Tú, enemiga mía, no te alegres de mí, porque aunque caí, me levantaré; aunque more en tinieblas, Jehová será mi luz.','Miqueas 7:8'],
+ 'pr24':['Porque siete veces cae el justo, y vuelve a levantarse.','Proverbios 24:16'],
+ 'lam3':['Por la misericordia de Jehová no hemos sido consumidos, porque nunca decayeron sus misericordias. Nuevas son cada mañana; grande es tu fidelidad.','Lamentaciones 3:22-23'],
+ 'sal51':['Crea en mí, oh Dios, un corazón limpio, y renueva un espíritu recto dentro de mí.','Salmo 51:10'],
+ 'lc15':['Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia, y corrió, y se echó sobre su cuello, y le besó.','Lucas 15:20'],
+ 'rom8':['Ahora, pues, ninguna condenación hay para los que están en Cristo Jesús, los que no andan conforme a la carne, sino conforme al Espíritu.','Romanos 8:1'],
+ 'sal103':['Cuanto está lejos el oriente del occidente, hizo alejar de nosotros nuestras rebeliones.','Salmo 103:12'],
+ '2co5':['De modo que si alguno está en Cristo, nueva criatura es; las cosas viejas pasaron; he aquí todas son hechas nuevas.','2 Corintios 5:17'],
+ 'mt6':['Así que, no os afanéis por el día de mañana, porque el día de mañana traerá su afán. Basta a cada día su propio mal.','Mateo 6:34'],
+ 'fil419':['Mi Dios, pues, suplirá todo lo que os falta conforme a sus riquezas en gloria en Cristo Jesús.','Filipenses 4:19'],
+ 'ef5':['Mirad, pues, con diligencia cómo andéis, no como necios sino como sabios, aprovechando bien el tiempo, porque los días son malos.','Efesios 5:15-16'],
+ 'sal101':['No pondré delante de mis ojos cosa injusta.','Salmo 101:3'],
+ 'sal23':['Jehová es mi pastor; nada me faltará.','Salmo 23:1']
+};
+const vHTML=k=>`<div class="verse">"${V[k][0]}"<small>${V[k][1]}</small></div>`;
+
+const STRENGTH=['isa41','fil413','1co10','isa26','jn14','sal121','2ti1','lam3','2co5','rom8','sal23','gal6','heb4','sal46','pr16'];
+const CALM_TIMER=['sal46','1pe5','isa41','sal94','jn14','isa26','mt11','fil4','sal23','stg4','gal5','sal121','fil413','2ti2','1co10','heb4','sal34','isa26','jn14','1co15'];
+const BREATH=[['Estad quietos','y conoced que yo soy Dios'],['Jehová es mi pastor','nada me faltará'],['Todo lo puedo','en Cristo que me fortalece'],['No temas','porque yo estoy contigo'],['Mi paz os doy','no se turbe vuestro corazón'],['Venid a mí','y yo os haré descansar']];
+
+const ACTIONS=['Hacer 1 llamado (el más fácil de la lista)','Salir a caminar 10 minutos','Tomar un vaso de agua y lavarme la cara','Escribirle a alguien de confianza','Ordenar una sola cosa del escritorio','Leer un salmo en voz alta'];
+const TRIGGERS=[['Ocio / tiempo sin plan','ef5'],['Los llamados','2ti1'],['Las deudas','fil419'],['Cansancio','mt11'],['Estar solo con el celular','sal101'],['Otro','sal121']];
+
+const FLOWS={
+a:{k:'--a',kBg:'--aBg',steps:[
+ {t:'Frená. Ya te diste cuenta.',h:`<p>Eso es lo más difícil y ya lo hiciste. Ahora no decidas nada: seguí los pasos.</p>${vHTML('1co10')}<p>Esta es la salida. Decilo en voz alta:</p><div class="say">"Estoy ansioso y quiero anestesiarme. No lo voy a hacer ahora."</div>`},
+ {t:'Respirá con la Palabra.',breath:true,h:`<p>Inhalá con la primera mitad y soltá despacio con la segunda. Decila por dentro.</p>`},
+ {t:'Huí. Cambiá de lugar.',h:`${vHTML('2ti2')}<p>Levantate ya y salí del ambiente donde estás. Si hay cigarrillos a mano, alejalos ahora.</p>${vHTML('stg4')}`,btn:'Ya me moví'},
+ {t:'Llevalo a Dios, así como estás.',h:`${vHTML('1pe5')}${vHTML('fil4')}<div class="say">"Señor, estoy ansioso y quiero escaparme. No me escondo de vos. Guardá mi corazón y mis pensamientos en esta hora."</div>`,btn:'Lo dije'},
+ {t:'Dejá pasar la ola.',timer:600,h:`<p>Las ganas suben, llegan a un pico y bajan. Leé cada versículo en voz alta mientras corre el reloj.</p>`},
+ {t:'Una acción chica, ahora.',pick:'action',h:`${vHTML('col3')}<p>No la tarea entera. Una sola cosa que te devuelva al control:</p>`}
+],end:'Ganaste esta.',endV:'1co15',endP:'Cada vez que no tomás el atajo, el circuito se debilita.',endV2:'gal6'},
+c:{k:'--c',kBg:'--cBg',steps:[
+ {t:'Pará la espiral.',h:`${vHTML('miq7')}<p>Caíste. No es el fin del día ni de la semana. Lo que hagas en la próxima hora decide si fue un tropiezo o un día perdido.</p>${vHTML('pr24')}`},
+ {t:'Volvé a Dios ya, no mañana.',h:`${vHTML('lc15')}<p>El padre corrió antes de escuchar el discurso.</p>${vHTML('1jn1')}<div class="say">"Caí. No me escondo. Acá estoy. Gracias porque tu perdón no depende de mi rendimiento."</div>${vHTML('sal51')}`,btn:'Lo dije'},
+ {t:'Separá el hecho de quién sos.',h:`<div class="say">"Hice esto." Sí.<br>"Soy esto." No.</div>${vHTML('rom8')}${vHTML('sal103')}${vHTML('1jn2')}<p>Seguís siendo hijo, no un empleado que perdió el puesto.</p>`},
+ {t:'¿Qué la disparó?',pick:'trigger',h:`<p>Sin juzgarte: solo para ver el patrón.</p><div id="tv"></div>`},
+ {t:'Una acción buena dentro de la hora.',pick:'action',h:`${vHTML('lam3')}<p>Esto corta el "ya fue el día". Elegí una y hacela ahora:</p>`}
+],end:'Te levantaste.',endV:'2co5',endP:'El que vuelve rápido gana la guerra, aunque pierda una batalla.',endV2:'isa41'}
+};
+
+let st=null,homeIdx=Math.floor(Math.random()*STRENGTH.length);
+
+function home(){
+ document.documentElement.style.setProperty('--k','var(--a)');document.documentElement.style.setProperty('--kBg','var(--aBg)');
+ const d=store.get(),w=d.wins||0,f=d.falls||0,tr=d.trig||{};
+ const topT=Object.entries(tr).sort((a,b)=>b[1]-a[1])[0];
+ const hv=V[STRENGTH[homeIdx]];
+ app.innerHTML=`<h1>Salida rápida</h1>
+ <div class="lead">"…dará también juntamente con la tentación la salida, para que podáis soportar."<small>1 Corintios 10:13</small></div>
+ <div class="doors">
+  <button class="door a" data-go="a"><b>Me estoy poniendo ansioso</b><span>Para salir antes de caer · unos 15 minutos</span></button>
+  <button class="door c" data-go="c"><b>Caí</b><span>Para levantarte en la próxima hora</span></button>
+ </div>
+ <button class="vbox" id="vb"><div class="lbl">Versículo de fuerza · tocá para otro</div><div class="v">"${hv[0]}"</div><div class="r">${hv[1]}</div></button>
+ <div class="stats"><div class="row"><div><strong>${w}</strong> veces que saliste</div><div><strong>${f}</strong> veces que te levantaste</div></div>
+ ${topT?`<p style="margin:10px 0 0">Disparador más frecuente: <b style="color:var(--ink)">${esc(topT[0])}</b></p>`:''}
+ <p class="note">Versículos: Reina-Valera 1960. El registro se guarda solo en este celular.</p></div>`;
+ app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>start(b.dataset.go));
+ document.getElementById('vb').onclick=()=>{homeIdx=(homeIdx+1)%STRENGTH.length;home()};
+}
+
+function start(f){st={f,i:0,picked:null,timer:null,action:null};render()}
+
+function stop(){clearInterval(st.timer);clearTimeout(st.timer)}
+
+function render(){
+ stop();
+ const F=FLOWS[st.f],S=F.steps[st.i];
+ document.documentElement.style.setProperty('--k',`var(${F.k})`);
+ document.documentElement.style.setProperty('--kBg',`var(${F.kBg})`);
+ st.picked=null;
+ let extra='',next=S.btn||'Siguiente',locked=false;
+ if(S.breath){extra=`<div class="fig"><div class="circ" id="circ"><span id="bt">…</span></div></div><p class="hint" id="bc">6 respiraciones</p>`;locked=true}
+ if(S.timer){extra=`<div class="fig" style="min-height:120px"><div class="big" id="clk">10:00</div></div><div class="tv" id="tv">${vHTML(CALM_TIMER[0])}</div>`;next='Empezar los 10 minutos'}
+ if(S.pick){const list=S.pick==='action'?ACTIONS:TRIGGERS.map(t=>t[0]);extra=`<div class="chips">${list.map((x,j)=>`<button class="chip" aria-pressed="false" data-j="${j}">${esc(x)}</button>`).join('')}</div>`;next=S.pick==='action'?'La voy a hacer ahora':'Siguiente';locked=true}
+ const pct=Math.round(st.i/F.steps.length*100);
+ app.innerHTML=`<div class="top"><div class="prog"><i style="width:${pct}%"></i></div><button class="x" id="out">Salir</button></div>
+ <div class="step"><h2>${S.t}</h2>${S.h}${extra}</div>
+ <div class="foot"><button class="btn p" id="nx" ${locked?'disabled':''}>${next}</button>${S.timer?'<button class="btn s" id="skip">Ya pasó, seguir</button>':''}</div>`;
+ document.getElementById('out').onclick=()=>{stop();home()};
+ const nx=document.getElementById('nx');
+ nx.onclick=advance;
+ if(S.breath)breath(nx);
+ if(S.timer){nx.onclick=()=>runTimer(S.timer,nx);document.getElementById('skip').onclick=advance}
+ if(S.pick)app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  app.querySelectorAll('.chip').forEach(o=>o.setAttribute('aria-pressed','false'));c.setAttribute('aria-pressed','true');
+  const j=+c.dataset.j;
+  if(S.pick==='action')st.picked={k:'action',v:ACTIONS[j]};
+  else{st.picked={k:'trigger',v:TRIGGERS[j][0]};const tv=document.getElementById('tv');if(tv)tv.innerHTML=`<p>Para este frente:</p>${vHTML(TRIGGERS[j][1])}`}
+  nx.disabled=false});
+ window.scrollTo(0,0);
+}
+
+function breath(nx){
+ const c=document.getElementById('circ'),t=document.getElementById('bt'),bc=document.getElementById('bc');
+ let n=0,phase=0;
+ const tick=()=>{
+  if(!document.body.contains(c))return;
+  const pair=BREATH[n%BREATH.length];
+  if(phase===0){c.style.transitionDuration='4s';c.style.transform='scale(1)';t.textContent=pair[0];phase=1;st.timer=setTimeout(tick,4000)}
+  else{c.style.transitionDuration='6s';c.style.transform='scale(.62)';t.textContent=pair[1];phase=0;n++;bc.textContent=n<6?`${6-n} más`:'Listo';
+   if(n>=6){st.timer=setTimeout(()=>{nx.disabled=false;nx.textContent='Siguiente'},2000);return}st.timer=setTimeout(tick,6000)}
+ };
+ nx.textContent='Respirando…';
+ st.timer=setTimeout(tick,300);
+}
+
+function runTimer(sec,nx){
+ const clk=document.getElementById('clk'),tv=document.getElementById('tv'),end=Date.now()+sec*1000;
+ let shown=0;
+ nx.disabled=true;nx.textContent='Aguantá, está bajando';
+ st.timer=setInterval(()=>{
+  const r=Math.max(0,Math.round((end-Date.now())/1000));
+  clk.textContent=`${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;
+  const idx=Math.min(CALM_TIMER.length-1,Math.floor((sec-r)/30));
+  if(idx!==shown){shown=idx;tv.style.opacity=0;setTimeout(()=>{tv.innerHTML=vHTML(CALM_TIMER[idx]);tv.style.opacity=1},400)}
+  if(r===0){clearInterval(st.timer);nx.disabled=false;nx.textContent='Pasó. Siguiente';nx.onclick=advance}
+ },250);
+}
+
+function advance(){
+ const F=FLOWS[st.f],S=F.steps[st.i];
+ stop();
+ if(S.pick==='trigger'&&st.picked){const d=store.get();d.trig=d.trig||{};d.trig[st.picked.v]=(d.trig[st.picked.v]||0)+1;store.set(d)}
+ if(S.pick==='action'&&st.picked)st.action=st.picked.v;
+ st.i++;
+ if(st.i>=F.steps.length)return finish();
+ render();
+}
+
+function finish(){
+ const F=FLOWS[st.f],d=store.get();
+ if(st.f==='a')d.wins=(d.wins||0)+1;else d.falls=(d.falls||0)+1;
+ store.set(d);
+ app.innerHTML=`<div class="done step"><h1 style="color:var(--k)">${F.end}</h1>${vHTML(F.endV)}<p class="sub" style="font-size:17px">${F.endP}</p>
+ ${st.action?`<div class="say" style="text-align:left;margin-top:22px">Ahora: ${esc(st.action)}</div>`:''}${vHTML(F.endV2)}</div>
+ <div class="foot"><button class="btn p" id="h">Volver al inicio</button></div>`;
+ document.getElementById('h').onclick=home;
+ window.scrollTo(0,0);
+}
+
+home();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script>
+</body>
+</html>
