@@ -71,7 +71,8 @@ export function HabitRow({ habit: h, date }: { habit: Habit; date: string }) {
   if (slot) meta.push({ text: <>🕐 {fmtSlot(slot)}{status && <b className={`slot-badge ${status.kind}`}> {status.label}</b>}</> });
   if (weekly !== null && h.frequency.type === 'perWeek') meta.push({ text: `${weekly}/${timesOn(h, date)} esta semana` });
   if (e?.skipped) meta.push({ text: '⏸ Salteado' });
-  if (e?.seconds) meta.push({ text: `⏱ ${fmtDuration(e.seconds)}` });
+  if (h.kind === 'time') meta.push({ text: e?.seconds ? `⏱ ${fmtDuration(e.seconds)}${(e.value ?? 0) > 1 ? ` · ${e.value} veces` : ''}` : 'Sin tiempo registrado' });
+  else if (e?.seconds) meta.push({ text: `⏱ ${fmtDuration(e.seconds)}` });
   if (e?.note) meta.push({ text: '📝' });
   if (!meta.length && st.current >= 3) meta.push({ text: `🔥 ${st.current} ${st.unit}` });
 
@@ -99,7 +100,7 @@ export function HabitRow({ habit: h, date }: { habit: Habit; date: string }) {
         </div>
       )}
 
-      {h.trackTime && h.kind !== 'avoid' && date === todayKey() && <TimeButton habit={h} />}
+      {(h.trackTime || h.kind === 'time') && h.kind !== 'avoid' && date === todayKey() && <TimeButton habit={h} />}
 
       {h.kind === 'check' && (
         <button className={`checkbtn ${done ? 'on' : ''}`} style={done ? { background: h.color } : undefined} onClick={(ev) => commit(done ? 0 : 1, ev.currentTarget)} aria-label="completar">

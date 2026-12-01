@@ -37,12 +37,14 @@ export function isDone(h: Habit, e: Entry | undefined, date?: string): boolean {
     return !e || e.value <= 0;
   }
   if (!e) return false;
+  if (h.kind === 'time') return (e.seconds ?? 0) > 0;
   return e.value >= (h.kind === 'check' ? 1 : targetOn(h, date));
 }
 
 export function progressOf(h: Habit, e: Entry | undefined, date?: string): number {
   if (h.kind === 'avoid') return e && e.value > 0 ? 0 : 1;
   if (!e) return 0;
+  if (h.kind === 'time') return (e.seconds ?? 0) > 0 ? 1 : 0;
   const t = h.kind === 'check' ? 1 : targetOn(h, date) || 1;
   return Math.max(0, Math.min(1, e.value / t));
 }

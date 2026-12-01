@@ -134,7 +134,7 @@ export function buildDayPlan(data: AppData, date = todayKey(), now = new Date())
   else if (rescues >= 2) mode = 'regain';
   else if ((report?.overall ?? 0) >= 75 && !rescues) mode = 'push';
   else mode = 'steady';
-  if (mode === 'recover' || mode === 'regain') for (const i of items) if (!i.done && i.habit.kind !== 'check' && i.habit.kind !== 'avoid') i.minimal = true;
+  if (mode === 'recover' || mode === 'regain') for (const i of items) if (!i.done && i.habit.kind !== 'check' && i.habit.kind !== 'avoid' && i.habit.kind !== 'time') i.minimal = true;
 
   // orden: lo pendiente primero, por prioridad y después por horario
   items.sort((a, b) => Number(a.done) - Number(b.done) || a.tier - b.tier || startMinutes(a.habit, date) - startMinutes(b.habit, date));

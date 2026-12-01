@@ -41,7 +41,8 @@ Para ver todos los análisis funcionando enseguida: **Ajustes → Cargar demo** 
 - Al cambiar una meta (desde la sugerencia o editando el hábito), los días anteriores conservan la meta que tenían: tu historial y tus rachas no cambian.
 
 **Hábitos (sin límite)**
-- 4 tipos: Sí/No, Contador (vasos de agua), Cantidad con unidad (min, páginas, km, $) y **Evitar** (malos hábitos: cada día limpio cuenta).
+- 5 tipos: Sí/No, Contador (vasos de agua), Cantidad con unidad (min, páginas, km, $), **Tiempo** y **Evitar** (malos hábitos: cada día limpio cuenta).
+- **Tiempo** (sin meta): tocás ▶, corre el cronómetro y al terminar se guarda cuánto le dedicaste. Varias veces en el día se suman (“⏱ 1 h 05 · 3 veces”). Si arrancás otro hábito de tiempo con uno corriendo, el anterior se guarda solo y cambia. Ideal para llamados, reuniones o estudio.
 - Frecuencias: todos los días, días específicos o X veces por semana.
 - **No negociables:** marcá los hábitos que tenés que hacer sí o sí. Van primero en Hoy con su contador, se destacan en la lista, en Mi día y en Hábitos; Cómo vas te avisa si quedan pendientes a la tarde, el resumen semanal y Análisis muestran su cumplimiento y la racha de días completos, y el aviso de cierre te recuerda los que faltan.
 - **Horario** opcional: el mismo cada día o distinto por día de la semana (desde y, si querés, hasta). En Hoy los hábitos se ordenan por hora, se ubican solos en mañana/tarde/noche y muestran “Ahora”, “En 15 min” o “Atrasado”; el recordatorio avisa a la hora de inicio.

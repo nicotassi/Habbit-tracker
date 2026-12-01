@@ -7,6 +7,7 @@ import { todayKey } from '../lib/date';
 import { navigate } from '../router';
 import { celebrate } from './HabitRow';
 import { toast } from './ui';
+import { startHabitWatch } from './HabitTimer';
 
 /* Vista "Mi día": la jornada separada en mañana, tarde y noche, con los hábitos con horario
    ubicados en una línea de tiempo y los que no tienen hora fija dentro de su bloque. */
@@ -63,6 +64,7 @@ function useNow(active: boolean) {
 function toggle(h: Habit, date: string, el: HTMLElement | null) {
   const { setEntry } = useStore.getState();
   const e = entryOf(getData().logs, date, h.id);
+  if (h.kind === 'time' && date === todayKey()) return startHabitWatch(h);
   if (h.kind !== 'check') return navigate(`habit/${h.id}`);
   if (date > todayKey()) return toast('Ese día todavía no llegó: podés verlo para planificar', '🗓️');
   const done = isDone(h, e, date);

@@ -1,4 +1,5 @@
-export type HabitKind = 'check' | 'count' | 'quantity' | 'avoid';
+/** time = registro de tiempo sin meta: se cronometra y se guarda cuánto le dedicaste (value = cantidad de veces) */
+export type HabitKind = 'check' | 'count' | 'quantity' | 'avoid' | 'time';
 
 export type Frequency =
   | { type: 'daily' }

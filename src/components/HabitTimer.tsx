@@ -31,6 +31,21 @@ const togglePause = () => {
   const s = useStopwatch.getState();
   useStopwatch.setState(s.paused ? { paused: false, t0: Date.now() } : { paused: true, acc: elapsedOf(s) });
 };
+/** Arranca el cronómetro de un hábito. Si había otro corriendo, lo guarda y cambia. */
+export function startHabitWatch(h: Habit) {
+  const sw = useStopwatch.getState();
+  if (sw.habitId === h.id) return;
+  if (sw.habitId) {
+    const prev = getData().habits.find((x) => x.id === sw.habitId);
+    const sec = elapsedOf(sw);
+    if (prev && sec >= 1) {
+      addTime(prev, sw.date, sec, false);
+      toast(`Guardé ${fmtDuration(sec)} en ${prev.name}. Arrancó ${h.name}`, '⏱');
+    }
+  } else toast(`Arrancó ${h.name}`, '⏱');
+  startStopwatch(h.id);
+}
+
 const clearStopwatch = () => useStopwatch.setState({ habitId: null, date: '', t0: 0, acc: 0, paused: false });
 
 export const fmtClock = (sec: number) => {
@@ -41,6 +56,7 @@ export const fmtClock = (sec: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 };
 export const fmtDuration = (sec: number) => {
+  if (sec > 0 && sec < 60) return `${Math.round(sec)} s`;
   const m = Math.round(sec / 60);
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
 };
@@ -65,6 +81,7 @@ export function addTime(h: Habit, date: string, seconds: number, mark: boolean) 
   if (h.kind === 'quantity' && /min/i.test(h.unit ?? '')) value += minutes;
   else if (mark && h.kind === 'check') value = 1;
   else if (mark && h.kind === 'count') value += 1;
+  else if (h.kind === 'time' && seconds > 0) value += 1; // cantidad de veces que lo hiciste
   const wasDone = isDone(h, e, date);
   setEntry(date, h.id, { ...e, value, seconds: total, skipped: false });
   if (!wasDone && isDone(h, entryOf(getData().logs, date, h.id), date)) celebrate(null, date);
@@ -153,6 +170,8 @@ export function StopwatchBar() {
 function FinishModal({ habit: h, seconds, date, onClose }: { habit: Habit; seconds: number; date: string; onClose: () => void }) {
   const done = isDone(h, entryOf(getData().logs, date, h.id), date);
   const minutesUnit = h.kind === 'quantity' && /min/i.test(h.unit ?? '');
+  const isTime = h.kind === 'time';
+  const before = entryOf(getData().logs, date, h.id)?.seconds ?? 0;
   const save = (mark: boolean) => {
     addTime(h, date, seconds, mark);
     clearStopwatch();
@@ -165,12 +184,15 @@ function FinishModal({ habit: h, seconds, date, onClose }: { habit: Habit; secon
     <Modal open onClose={resume}>
       <h2 className="h2" style={{ marginBottom: 6 }}>{h.emoji} {h.name}</h2>
       <div className="serif" style={{ fontSize: 48, lineHeight: 1.1 }}>{fmtDuration(seconds)}</div>
-      <p className="small muted" style={{ marginTop: 4 }}>{seconds < 30 ? 'Fue muy corto: podés seguir o descartarlo.' : minutesUnit ? `Se suman a tus ${h.unit} de hoy.` : 'Elegí cómo guardarlo.'}</p>
+      {isTime ? (
+        <p className="small muted" style={{ marginTop: 4 }}>{before > 0 ? `Se suma a lo de hoy: en total ${fmtDuration(before + seconds)}.` : 'Se guarda en lo de hoy.'}</p>
+      ) : <p className="small muted" style={{ marginTop: 4 }}>{seconds < 30 ? 'Fue muy corto: podés seguir o descartarlo.' : minutesUnit ? `Se suman a tus ${h.unit} de hoy.` : 'Elegí cómo guardarlo.'}</p>}
       <div className="col" style={{ gap: 8, marginTop: 12 }}>
+        {isTime && seconds >= 1 && <button className="btn primary" onClick={() => save(false)}>Guardar</button>}
         {seconds >= 30 && !minutesUnit && !done && (h.kind === 'check' || h.kind === 'count') && (
           <button className="btn primary" onClick={() => save(true)}>{h.kind === 'count' ? 'Guardar y sumar 1' : 'Guardar y marcar como hecho'}</button>
         )}
-        {seconds >= 30 && <button className={`btn ${minutesUnit || done || h.kind === 'quantity' ? 'primary' : ''}`} onClick={() => save(false)}>{minutesUnit ? 'Guardar' : 'Solo guardar el tiempo'}</button>}
+        {!isTime && seconds >= 30 && <button className={`btn ${minutesUnit || done || h.kind === 'quantity' ? 'primary' : ''}`} onClick={() => save(false)}>{minutesUnit ? 'Guardar' : 'Solo guardar el tiempo'}</button>}
         <button className="btn" onClick={resume}>Seguir con el cronómetro</button>
         <button className="btn ghost danger" onClick={discard}>Descartar</button>
       </div>
@@ -186,5 +208,5 @@ export function TimeButton({ habit: h }: { habit: Habit }) {
   useTick(mine && !sw.paused);
   if (mine) return <button className="time-btn on" onClick={togglePause} aria-label={sw.paused ? 'Seguir' : 'Pausar'}>{sw.paused ? '▶' : '⏸'}<span className="tb-time"> {fmtClock(elapsedOf(sw))}</span></button>;
   if (pomo) return <button className="time-btn on" onClick={() => navigate('focus')} aria-label="Pomodoro en curso">🍅<span className="tb-time"> en curso</span></button>;
-  return <button className="time-btn" onClick={() => openTimeChooser(h.id)} aria-label={`Iniciar ${h.name}`}>▶</button>;
+  return <button className="time-btn" onClick={() => (h.kind === 'time' ? startHabitWatch(h) : openTimeChooser(h.id))} aria-label={`Iniciar ${h.name}`}>▶</button>;
 }

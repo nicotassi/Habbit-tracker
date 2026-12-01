@@ -116,7 +116,7 @@ function logSession(phase: Phase, minutes: number, habitId: string, label: strin
   const seconds = (e?.seconds ?? 0) + minutes * 60;
   if (h.kind === 'check') useStore.getState().setEntry(d, h.id, { ...e, value: 1, seconds });
   else if (h.kind === 'quantity' && /min/i.test(h.unit ?? '')) useStore.getState().setEntry(d, h.id, { ...e, value: (e?.value ?? 0) + minutes, seconds });
-  else if (h.kind === 'count') useStore.getState().setEntry(d, h.id, { ...e, value: (e?.value ?? 0) + 1, seconds });
+  else if (h.kind === 'count' || h.kind === 'time') useStore.getState().setEntry(d, h.id, { ...e, value: (e?.value ?? 0) + 1, seconds });
   else useStore.getState().setEntry(d, h.id, { value: e?.value ?? 0, ...e, seconds });
 }
 

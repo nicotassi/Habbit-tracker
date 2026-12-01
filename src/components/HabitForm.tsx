@@ -53,7 +53,7 @@ export function HabitForm({ open, onClose, habit }: { open: boolean; onClose: ()
     if (!d.name.trim()) return toast('Ponele un nombre al hábito', '✏️');
     const schedule = cleanSchedule(d);
     if (schedule === 'error') return;
-    const clean: Draft = { ...d, schedule, name: d.name.trim(), target: d.kind === 'check' || d.kind === 'avoid' ? 1 : Math.max(1, Number(d.target) || 1) };
+    const clean: Draft = { ...d, schedule, name: d.name.trim(), ...(d.kind === 'time' ? { trackTime: true, unit: '' } : {}), target: d.kind === 'check' || d.kind === 'avoid' || d.kind === 'time' ? 1 : Math.max(1, Number(d.target) || 1) };
     if (habit) {
       // si solo cambió la meta (mismo tipo), los días anteriores conservan la meta que tenían
       const sameKind = habit.kind === clean.kind;
@@ -129,11 +129,12 @@ export function HabitForm({ open, onClose, habit }: { open: boolean; onClose: ()
           <span className="label">Tipo</span>
           <Seg<HabitKind>
             value={d.kind}
-            onChange={(k) => set({ kind: k, target: k === 'count' ? 8 : k === 'quantity' ? 30 : 1, unit: k === 'count' ? 'veces' : k === 'quantity' ? 'min' : '' })}
+            onChange={(k) => set({ kind: k, target: k === 'count' ? 8 : k === 'quantity' ? 30 : 1, unit: k === 'count' ? 'veces' : k === 'quantity' ? 'min' : '', ...(k === 'time' ? { trackTime: true } : {}) })}
             options={[
               { v: 'check', l: '✓ Sí / No' },
               { v: 'count', l: '# Contador' },
-              { v: 'quantity', l: '⏱ Cantidad' },
+              { v: 'quantity', l: '📏 Cantidad' },
+              { v: 'time', l: '⏱ Tiempo' },
               { v: 'avoid', l: '🚫 Evitar' },
             ]}
           />
@@ -142,10 +143,11 @@ export function HabitForm({ open, onClose, habit }: { open: boolean; onClose: ()
             {d.kind === 'count' && 'Sumá de a uno hasta llegar a la meta (vasos de agua, series…).'}
             {d.kind === 'quantity' && 'Registrá un número con unidad (minutos, páginas, km, $…).'}
             {d.kind === 'avoid' && 'Un mal hábito a dejar. Cada día limpio cuenta; marcá si recaíste.'}
+            {d.kind === 'time' && 'Sin meta: tocás ▶, corre el cronómetro y al terminar se guarda cuánto le dedicaste. Si lo hacés varias veces en el día, se suma (ideal para llamados, reuniones, estudio…).'}
           </span>
         </div>
 
-        {d.kind !== 'avoid' && (
+        {d.kind !== 'avoid' && d.kind !== 'time' && (
           <div className="field">
             <span className="label">Cómo se cumple</span>
             <Seg<'mark' | 'time'>

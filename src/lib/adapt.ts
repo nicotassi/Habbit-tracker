@@ -39,7 +39,7 @@ export function adaptSuggestions(data: AppData, today = todayKey(), now = Date.n
   const out: AdaptSuggestion[] = [];
   const ws = data.settings.weekStart;
   for (const h of activeHabits(data)) {
-    if (h.kind === 'avoid') continue;
+    if (h.kind === 'avoid' || h.kind === 'time') continue;
     const rec = data.adapt?.[h.id];
     if (rec && now - rec.at < COOLDOWN) continue;
     const lastChange = h.goalLog?.length ? h.goalLog[h.goalLog.length - 1].until : null;

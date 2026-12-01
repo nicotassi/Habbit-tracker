@@ -18,7 +18,7 @@ export function freqLabel(h: Habit): string {
 }
 
 export const kindLabel = (h: Habit) =>
-  h.kind === 'check' ? 'Sí/No' : h.kind === 'avoid' ? 'Evitar' : `${h.target} ${h.unit ?? ''}`.trim();
+  h.kind === 'check' ? 'Sí/No' : h.kind === 'avoid' ? 'Evitar' : h.kind === 'time' ? 'Tiempo' : `${h.target} ${h.unit ?? ''}`.trim();
 
 export function Habits() {
   const { habits, logs, settings, updateHabit, reorderHabits } = useStore();
