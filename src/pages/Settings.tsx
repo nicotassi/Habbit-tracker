@@ -278,22 +278,32 @@ function NotifyCard() {
         </div>
       )}
       <div className="notify-rows">
-        <div className="notify-row">
-          <span className="grow">☀️ Arranque</span>
-          <input className="input time-input" type="time" aria-label="Hora del arranque" value={settings.ritualMorning} onChange={(e) => e.target.value && setSettings({ ritualMorning: e.target.value })} />
-          <Switch on={settings.pushMorning} set={(v) => setSettings({ pushMorning: v })} label="Aviso de arranque" />
+        <div className="notify-block">
+          <div className="notify-row">
+            <span className="grow">☀️ Arranque</span>
+            <Switch on={settings.pushMorning} set={(v) => setSettings({ pushMorning: v })} label="Aviso de arranque" />
+          </div>
+          <div className="notify-sub">
+            <input className="input time-input" type="time" aria-label="Hora del arranque" value={settings.ritualMorning} onChange={(e) => e.target.value && setSettings({ ritualMorning: e.target.value })} />
+            <select className="select lead-select" aria-label="Anticipación del aviso de arranque" value={settings.morningLead ?? 0} onChange={(e) => setSettings({ morningLead: Number(e.target.value) })}>{[0, 5, 10, 15, 30, 60].map((n) => <option key={n} value={n}>{n === 0 ? 'a la hora' : n === 60 ? '1 h antes' : `${n} min antes`}</option>)}</select>
+          </div>
         </div>
         <div className="notify-row">
-          <span className="grow">🕐 Hora de cada hábito</span>
+          <span className="grow">🔔 Avisos de cada hábito<span className="tiny muted" style={{ display: 'block' }}>Cuándo y cuántos se configura en cada hábito</span></span>
           <Switch on={settings.pushHabits} set={(v) => setSettings({ pushHabits: v })} label="Aviso a la hora de cada hábito" />
         </div>
-        <div className="notify-row">
-          <span className="grow">🌙 Cierre</span>
-          <input className="input time-input" type="time" aria-label="Hora del cierre" value={settings.ritualEvening} onChange={(e) => e.target.value && setSettings({ ritualEvening: e.target.value })} />
-          <Switch on={settings.pushEvening} set={(v) => setSettings({ pushEvening: v })} label="Aviso de cierre" />
+        <div className="notify-block">
+          <div className="notify-row">
+            <span className="grow">🌙 Cierre</span>
+            <Switch on={settings.pushEvening} set={(v) => setSettings({ pushEvening: v })} label="Aviso de cierre" />
+          </div>
+          <div className="notify-sub">
+            <input className="input time-input" type="time" aria-label="Hora del cierre" value={settings.ritualEvening} onChange={(e) => e.target.value && setSettings({ ritualEvening: e.target.value })} />
+            <select className="select lead-select" aria-label="Anticipación del aviso de cierre" value={settings.eveningLead ?? 0} onChange={(e) => setSettings({ eveningLead: Number(e.target.value) })}>{[0, 5, 10, 15, 30, 60].map((n) => <option key={n} value={n}>{n === 0 ? 'a la hora' : n === 60 ? '1 h antes' : `${n} min antes`}</option>)}</select>
+          </div>
         </div>
       </div>
-      <span className="tiny muted">Como mucho: uno a la mañana, uno por cada hábito con horario y uno a la noche. Si ya hiciste el hábito o el ritual, el aviso no llega.</span>
+      <span className="tiny muted">Cada hábito tiene sus avisos en Editar → 🔔 Avisos: antes de su horario, en horarios fijos o cada X tiempo (por ejemplo, agua cada 2 h). Si ya hiciste el hábito o el ritual, el aviso no llega.</span>
     </div>
   );
 }

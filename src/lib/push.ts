@@ -6,7 +6,8 @@ import type { AppData } from './types';
 import { getData, useStore } from './store';
 import { rpc, useCloud } from './cloud';
 import { buildDayPlan } from './engine';
-import { activeHabits, entryOf, isDone, isScheduled, matchesDay, nonNegotiableDay } from './stats';
+import { activeHabits, entryOf, isDone, isScheduled, matchesDay, nonNegotiableDay, targetOn } from './stats';
+import { alertsOf, alertTimesFor, hhmm as fmtMin, toMin } from './alerts';
 import { slotFor } from './schedule';
 import { addDays, fromKey, todayKey } from './date';
 import { isIOS, isStandalone } from '../components/Install';
@@ -32,6 +33,10 @@ const at = (date: string, hhmm: string) => {
   return d;
 };
 
+/** Hora de un aviso adelantado (no cruza al día anterior). */
+const minus = (time: string, lead = 0) => fmtMin(Math.max(0, toMin(time) - lead));
+const leadLabel = (n: number) => (n % 60 === 0 ? `${n / 60} h` : `${n} min`);
+
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);
 
 /** Agenda de avisos de los próximos días, calculada con los datos actuales. */
@@ -47,7 +52,8 @@ export function buildPushPlan(data: AppData, now = new Date(), days = 7): PushIt
 
     // ☀️ arranque
     if (s.pushMorning && plan && !ritual?.morning) {
-      const when = at(date, s.ritualMorning || '08:00');
+      const mLead = s.morningLead ?? 0;
+      const when = at(date, minus(s.ritualMorning || '08:00', mLead));
       if (when > now && plan.items.length) {
         const nn = plan.items.filter((x) => x.habit.nonNegotiable);
         const first = plan.items.find((x) => !x.done && x.habit.kind !== 'avoid');
@@ -56,37 +62,49 @@ export function buildPushPlan(data: AppData, now = new Date(), days = 7): PushIt
         if (first) bits.push(`Primer paso: ${first.habit.emoji} ${first.habit.name}.`);
         bits.push('Arrancá tu día en 30 segundos.');
         // el tipo de día solo se sabe con los datos de ese día; para los próximos, un saludo con el resumen
-        const title = isToday ? `☀️ ${plan.title}` : `☀️ Buen día${s.name ? `, ${s.name}` : ''}: ${plan.items.length === 1 ? '1 hábito' : `${plan.items.length} hábitos`} hoy`;
+        let title = isToday ? `☀️ ${plan.title}` : `☀️ Buen día${s.name ? `, ${s.name}` : ''}: ${plan.items.length === 1 ? '1 hábito' : `${plan.items.length} hábitos`} hoy`;
+        if (mLead) title = `☀️ En ${leadLabel(mLead)}: tu arranque · ${title.replace(/^☀️ /, '')}`;
         out.push({ key: `m|${date}`, at: when.toISOString(), title, body: bits.join(' '), url: '#ritual-morning' });
       }
     }
 
-    // 🕐 a la hora de cada hábito (si tiene horario o recordatorio)
+    // 🔔 avisos de cada hábito: antes de su horario, en horarios fijos o cada X tiempo
     if (s.pushHabits) {
       let n = 0;
+      const items: PushItem[] = [];
       for (const h of activeHabits(data)) {
-        if (n >= 8) break;
         if (!matchesDay(h, date) || !isScheduled(h, date)) continue;
-        const time = h.reminder || slotFor(h, date)?.start;
-        if (!time) continue;
-        const when = at(date, time);
-        if (when <= now) continue;
-        if (isToday && isDone(h, entryOf(data.logs, date, h.id), date)) continue;
-        if (entryOf(data.logs, date, h.id)?.skipped) continue;
+        const e = entryOf(data.logs, date, h.id);
+        if (e?.skipped) continue;
+        const cfg = alertsOf(h);
+        if (isToday && cfg.untilDone !== false && isDone(h, e, date)) continue;
         const slot = slotFor(h, date);
-        out.push({
-          key: `h|${h.id}|${date}`, at: when.toISOString(),
-          title: `${h.emoji} ${h.name}${slot ? ` · ${slot.start}${slot.end ? `–${slot.end}` : ''}` : ''}`,
-          body: [h.nonNegotiable ? '🔒 No negociable de hoy.' : '', h.why || 'Es tu momento. Tocá para marcarlo.'].filter(Boolean).join(' '),
-          url: '#today',
+        const times = alertTimesFor(h, date);
+        times.forEach((time, i) => {
+          const when = at(date, time);
+          if (when <= now) return;
+          const lead = cfg.mode === 'slot' ? cfg.lead ?? 0 : 0;
+          let title = `${h.emoji} ${h.name}`;
+          if (cfg.mode === 'slot' && slot) title += lead ? ` en ${leadLabel(lead)} · ${slot.start}` : ` · ${slot.start}${slot.end ? `–${slot.end}` : ''}`;
+          else if (times.length > 1) title += ` · ${i + 1} de ${times.length}`;
+          const progress = isToday && (h.kind === 'count' || h.kind === 'quantity') && e?.value
+            ? `Vas ${e.value} de ${targetOn(h, date)}${h.unit ? ` ${h.unit}` : ''}.` : '';
+          const body = [
+            h.nonNegotiable ? '🔒 No negociable de hoy.' : '',
+            progress,
+            cfg.text?.trim() || h.why || (lead ? 'Andá preparándote. Tocá para verlo.' : 'Es tu momento. Tocá para marcarlo.'),
+          ].filter(Boolean).join(' ');
+          items.push({ key: `h|${h.id}|${date}|${time}`, at: when.toISOString(), title, body, url: '#today' });
         });
-        n++;
       }
+      // como mucho 40 por día (para no llenarte de avisos ni pasarte del límite de la agenda)
+      for (const it of items.sort((a, b) => a.at.localeCompare(b.at))) { if (n++ >= 40) break; out.push(it); }
     }
 
     // 🌙 cierre
     if (s.pushEvening && plan && !ritual?.evening && plan.items.length) {
-      const when = at(date, s.ritualEvening || '21:30');
+      const eLead = s.eveningLead ?? 0;
+      const when = at(date, minus(s.ritualEvening || '21:30', eLead));
       if (when > now) {
         let body = 'Cerrá el día en 30 segundos: lo que quedó, cómo estuviste y cómo viene mañana.';
         if (isToday) {
@@ -95,7 +113,7 @@ export function buildPushPlan(data: AppData, now = new Date(), days = 7): PushIt
           if (!pending.length) body = '🏆 Día completo. Cerralo en 30 segundos y mirá cómo viene mañana.';
           else body = `Te ${pending.length === 1 ? 'queda 1 hábito' : `quedan ${pending.length} hábitos`}${nn.pending.length ? ` (🔒 ${list(nn.pending.map((h) => h.name))})` : ''}. Todavía suma: cerrá el día en 30 segundos.`;
         }
-        out.push({ key: `e|${date}`, at: when.toISOString(), title: '🌙 Cierre del día', body, url: '#ritual-evening' });
+        out.push({ key: `e|${date}`, at: when.toISOString(), title: eLead ? `🌙 En ${leadLabel(eLead)}: cierre del día` : '🌙 Cierre del día', body, url: '#ritual-evening' });
       }
     }
   }

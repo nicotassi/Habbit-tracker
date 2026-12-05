@@ -88,6 +88,7 @@ Para ver todos los análisis funcionando enseguida: **Ajustes → Cargar demo** 
 - XP, niveles y 26 logros desbloqueables. Confeti y sonido al completar.
 - Paleta de comandos (⌘K / Ctrl+K), atajos de teclado (N, 1–8).
 - **Pestañas de abajo a tu gusto:** en Más → Editar pestañas (o en Ajustes) elegís hasta 5 secciones para la barra de abajo y su orden; el resto queda en “Más”. Se guarda en tu cuenta.
+- **Avisos por hábito** (Editar → 🔔 Avisos): X minutos antes de su horario, en varios horarios fijos o cada X tiempo dentro de una franja (por ejemplo, agua cada 2 h de 9 a 21), con mensaje propio y la opción de dejar de avisar cuando ya lo cumpliste (en los de cantidad, al llegar a la meta; el aviso muestra cuánto llevás). El arranque y el cierre del día también se pueden avisar con anticipación.
 - **Cómo vas → Ideas** (sin IA, en el dispositivo):
   - *Mi lectura*: un resumen narrado de tu momento, tus pilares, tu mayor palanca, el patrón más fuerte y un foco para la semana.
   - *Qué pesa más en tu vida*: puntaje de 0 a 100 por hábito que combina el tipo de hábito (según tu categoría o el nombre: descanso, cuerpo, vida interior, vínculos…) con lo que miden tus datos (efecto en el resto de tus hábitos, ánimo, energía, estrés, sueño y el día siguiente, con un filtro estadístico para no tomar casualidades). Con pocos datos pesa más lo estimado; con más días, lo medido. Pilar / Importante / Complemento, también en el detalle de cada hábito.

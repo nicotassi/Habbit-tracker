@@ -3,6 +3,7 @@ import type { Frequency, Habit, HabitKind, HabitSchedule, TimeOfDay, TimeSlot } 
 import { useStore } from '../lib/store';
 import { todayKey, WEEKDAYS_LETTER } from '../lib/date';
 import { Modal, Seg, toast } from './ui';
+import { AlertsField } from './AlertsField';
 
 export const COLORS = ['#c8643b', '#d4574a', '#d08a4a', '#c9a227', '#5aa469', '#3f8f7a', '#4ea3d9', '#5b6ee1', '#8b7fd1', '#b5838d', '#d16ba5', '#5f6b7a'];
 export const EMOJIS = '💧🧘📚🏋️🚶🏃🚴🧗🏊🥗🍎🥦☕🚭🍷📵💤😴🛏️🌅🧠✍️📝🎨🎸🎹🗣️💻📈💰🧹🧺🌱🌿🪴🐶🙏❤️🫶😊🧴🦷💊🌞📖🎧🧩♟️🎯⏰📞👨‍👩‍👧🤝🚰🥤🍫🎮📺🛒🧾✈️'.match(/\p{Extended_Pictographic}(‍\p{Extended_Pictographic})*️?/gu) ?? [];
@@ -237,16 +238,11 @@ export function HabitForm({ open, onClose, habit, preset }: { open: boolean; onC
           </div>
         </div>
 
-        <div className="grid g2">
-          <div className="field">
-            <label className="label">Recordatorio{d.schedule ? <span className="muted"> (opcional)</span> : ''}</label>
-            <input className="input" type="time" value={d.reminder ?? ''} onChange={(e) => set({ reminder: e.target.value })} />
-            {d.schedule && <span className="tiny muted" style={{ marginTop: 4 }}>Si lo dejás vacío, te aviso a la hora de inicio del horario.</span>}
-          </div>
-          <div className="field">
-            <label className="label">¿Por qué lo hacés?</label>
-            <input className="input" value={d.why ?? ''} placeholder="Tu motivación" onChange={(e) => set({ why: e.target.value })} />
-          </div>
+        <AlertsField draft={d} set={set} />
+
+        <div className="field">
+          <label className="label">¿Por qué lo hacés?</label>
+          <input className="input" value={d.why ?? ''} placeholder="Tu motivación (aparece en los avisos)" onChange={(e) => set({ why: e.target.value })} />
         </div>
 
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 6 }}>

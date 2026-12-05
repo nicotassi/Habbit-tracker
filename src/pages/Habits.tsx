@@ -7,6 +7,7 @@ import { HabitForm } from '../components/HabitForm';
 import { scheduleSummary } from '../lib/schedule';
 import { Empty, Ring, Seg, toast } from '../components/ui';
 import { navigate } from '../router';
+import { alertsOf, describeAlerts } from '../lib/alerts';
 
 export function freqLabel(h: Habit): string {
   if (h.frequency.type === 'daily') return 'Todos los días';
@@ -79,7 +80,7 @@ export function Habits() {
                 <div className="habit-emoji" style={{ background: `color-mix(in srgb, ${h.color} 16%, transparent)` }}>{h.emoji}</div>
                 <div className="grow">
                   <div className="habit-name">{h.name}</div>
-                  <div className="habit-meta">{h.nonNegotiable && <span className="m-nn">🔒 No negociable</span>}<span>{freqLabel(h)}</span>{sched && <span>🕐 {sched}</span>}</div>
+                  <div className="habit-meta">{h.nonNegotiable && <span className="m-nn">🔒 No negociable</span>}<span>{freqLabel(h)}</span>{sched && <span>🕐 {sched}</span>}{alertsOf(h).on && <span>🔔 {describeAlerts(h)}</span>}</div>
                 </div>
                 {sorting ? (
                   <div className="row" style={{ gap: 2 }}>

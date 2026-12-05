@@ -12,7 +12,6 @@ import { flush, startSync, useCloud } from './lib/cloud';
 import { applyUpdate, checkForUpdate, useUpdate } from './lib/update';
 import { InstallBanner } from './components/Install';
 import { StopwatchBar, TimeChooser, useStopwatch } from './components/HabitTimer';
-import { slotFor } from './lib/schedule';
 import { HabitForm } from './components/HabitForm';
 import { Today } from './pages/Today';
 import { Habits } from './pages/Habits';
@@ -28,6 +27,7 @@ import { Coach } from './pages/Coach';
 import { Day } from './pages/Day';
 import { Start } from './pages/Start';
 import { NAV, useTabs } from './lib/nav';
+import { alertsOf, alertTimesFor } from './lib/alerts';
 import { NavEditor } from './components/NavEditor';
 import { Ritual } from './pages/Ritual';
 import { pushOnThisDevice, startPushSync } from './lib/push';
@@ -161,10 +161,10 @@ function App() {
       const d = getData();
       const today = todayKey();
       for (const h of activeHabits(d)) {
-        // aviso a la hora del recordatorio, o si no tiene, a la hora de inicio de su horario
-        const at = h.reminder || slotFor(h, today)?.start;
-        if (at !== hhmm || !isScheduled(h, today) || isDone(h, entryOf(d.logs, today, h.id), today)) continue;
-        const key = `${today}-${h.id}`;
+        // los avisos configurados en el hábito (antes del horario, horarios fijos o cada X tiempo)
+        if (!alertTimesFor(h, today).includes(hhmm) || !isScheduled(h, today) || entryOf(d.logs, today, h.id)?.skipped) continue;
+        if (alertsOf(h).untilDone !== false && isDone(h, entryOf(d.logs, today, h.id), today)) continue;
+        const key = `${today}-${h.id}-${hhmm}`;
         if (fired.has(key)) continue;
         fired.add(key);
         new Notification(`${h.emoji} ${h.name}`, { body: h.why || 'Es momento de tu hábito', icon: './icon.svg' });

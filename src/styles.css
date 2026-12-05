@@ -1043,3 +1043,15 @@ button.mode-chip { cursor: pointer; }
 .imp-sum { margin-bottom: 2px; line-height: 1.4; }
 .imp-effects { margin: 4px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
 .type-note { padding: 8px 10px; border-radius: 10px; background: var(--bg-2); line-height: 1.45; }
+
+.alerts-field { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-2); }
+.alerts-field .seg { align-self: flex-start; }
+.lead-input { width: 70px; padding: 6px 8px; }
+.alerts-preview { padding: 8px 10px; border-radius: 10px; background: var(--surface); color: var(--ink-2); line-height: 1.45; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.lead-select { width: auto; padding: 6px 6px; font-size: 13px; flex-shrink: 0; }
+.notify-sub { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.notify-sub .time-input { flex: 1 1 116px; max-width: 150px; }
+.notify-sub .lead-select { flex: 1 1 110px; max-width: 160px; }
+.every-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.every-row .time-input { width: 100%; }

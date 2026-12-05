@@ -20,7 +20,9 @@ export interface Habit {
   frequency: Frequency;
   category: string;
   timeOfDay: TimeOfDay;
-  reminder?: string; // "HH:MM"
+  reminder?: string; // "HH:MM" (anterior: hoy se usa alerts)
+  /** Avisos del hábito: antes de su horario, en horarios fijos o cada X tiempo */
+  alerts?: HabitAlerts;
   /** Horario fijo: el mismo todos los días o uno distinto por día de la semana */
   schedule?: HabitSchedule;
   why?: string; // motivación personal
@@ -33,6 +35,19 @@ export interface Habit {
   createdAt: string; // ISO date YYYY-MM-DD
   archived: boolean;
   order: number;
+}
+
+export interface HabitAlerts {
+  on: boolean;
+  /** slot: X minutos antes del horario · times: horarios fijos · every: cada X minutos dentro de una franja */
+  mode: 'slot' | 'times' | 'every';
+  lead?: number;
+  times?: string[];
+  every?: { minutes: number; from: string; to: string };
+  /** dejar de avisar cuando ya está cumplido (default: sí) */
+  untilDone?: boolean;
+  /** mensaje propio para el aviso */
+  text?: string;
 }
 
 export interface TimeSlot {
@@ -139,6 +154,9 @@ export interface Settings {
   pushMorning: boolean;
   pushHabits: boolean;
   pushEvening: boolean;
+  /** minutos de anticipación de los avisos de arranque y cierre */
+  morningLead?: number;
+  eveningLead?: number;
   /** hay al menos un dispositivo con avisos push: todos los dispositivos mantienen la agenda al día */
   pushActive: boolean;
   /** pestañas de la barra de abajo, en orden (el resto va en "Más") */
