@@ -1019,3 +1019,11 @@ button.mode-chip { cursor: pointer; }
 .mobile-nav button { padding-left: 1px; padding-right: 1px; }
 .mobile-nav button .lbl { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
 @media (max-width: 360px) { .mobile-nav button .lbl { font-size: 10px; letter-spacing: -0.3px; } }
+
+.idea-card { border-radius: 16px; padding: 12px 14px; border: 1px solid var(--line); background: var(--surface-2, var(--surface)); }
+.idea-card.new { border-color: color-mix(in srgb, var(--good) 35%, var(--line)); background: color-mix(in srgb, var(--good) 6%, var(--surface)); }
+.idea-ico { font-size: 22px; line-height: 1.2; flex-shrink: 0; }
+.idea-title { font-weight: 600; margin-bottom: 3px; }
+.idea-text { margin: 0 0 6px; color: var(--ink-2); line-height: 1.45; }
+.idea-card .btn { white-space: normal; }
+.seg-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 4px; margin-left: 5px; border-radius: 999px; background: var(--accent, var(--warn)); color: #fff; font-size: 10.5px; font-weight: 700; vertical-align: 1px; }

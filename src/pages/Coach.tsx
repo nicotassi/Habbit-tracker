@@ -8,6 +8,8 @@ import { navigate } from '../router';
 import { ForecastCard } from '../components/Forecast';
 import { AdaptCard } from '../components/AdaptCard';
 import { adaptSuggestions } from '../lib/adapt';
+import { ideasReport } from '../lib/ideas';
+import { FindingList, IdeaCard } from '../components/IdeaCard';
 
 const TONE_COLOR = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--line-2)' } as const;
 
@@ -50,11 +52,13 @@ function AreaTile({ area, value, normal }: { area: Area; value?: number; normal?
 
 export function Coach() {
   const data = useStore();
-  const [tab, setTab] = useState<'today' | 'week'>(() => (new Date().getDay() === 0 || new Date().getDay() === 1 ? 'week' : 'today'));
+  const [tab, setTab] = useState<'today' | 'week' | 'ideas'>(() => (location.hash === '#coach-ideas' ? 'ideas' : new Date().getDay() === 0 || new Date().getDay() === 1 ? 'week' : 'today'));
   const today = todayKey();
   const r = useMemo(() => dailyReport(data, today), [data, today]);
   const w = useMemo(() => weeklyReport(data, today), [data, today]);
   const adapts = useMemo(() => adaptSuggestions(data, today), [data, today]);
+  const ideas = useMemo(() => ideasReport(data, today), [data, today]);
+  const ideaCount = ideas.changes.length + ideas.habits.ideas.length;
 
   if (!activeHabits(data).length && !Object.keys(data.moods).length) {
     return (
@@ -69,7 +73,7 @@ export function Coach() {
     <div>
       <div className="page-head">
         <div><div className="eyebrow">Tu análisis · sin IA, en tu dispositivo</div><h1 className="title">Cómo <em>vas</em></h1></div>
-        <Seg value={tab} onChange={setTab} options={[{ v: 'today', l: 'Hoy' }, { v: 'week', l: 'Tu semana' }]} />
+        <Seg value={tab} onChange={setTab} options={[{ v: 'today', l: 'Hoy' }, { v: 'week', l: 'Semana' }, { v: 'ideas', l: <>Ideas{ideaCount > 0 && <span className="seg-badge">{ideaCount}</span>}</> }]} />
       </div>
 
       {!r.enoughData && (
@@ -85,7 +89,29 @@ export function Coach() {
         </div>
       )}
 
-      {tab === 'today' ? (
+      {tab === 'ideas' ? (
+        <div className="col" style={{ gap: 16 }}>
+          {ideas.days < 14 && (
+            <div className="past-banner"><span>🔬 Llevás {ideas.days} {ideas.days === 1 ? 'día' : 'días'} de datos. Con 2 semanas aparecen los primeros descubrimientos y con 4 a 8 semanas el análisis es mucho más fino.</span></div>
+          )}
+          <div className="card">
+            <div className="card-head"><div><h3 className="h3">🔧 Cambios que te sugiero</h3><span className="sub">Ajustes a hábitos que ya tenés, según cómo te vienen saliendo</span></div></div>
+            {ideas.changes.length ? <div className="grid g2">{ideas.changes.map((i) => <IdeaCard key={i.id} idea={i} />)}</div>
+              : <p className="small muted" style={{ margin: 0 }}>Por ahora no veo nada para cambiar en tus hábitos. Lo reviso todos los días.</p>}
+          </div>
+          <div className="card">
+            <div className="card-head"><div><h3 className="h3">🌱 Hábitos que podrías sumar</h3><span className="sub">Solo cuando tus datos muestran que te pueden ayudar</span></div></div>
+            {ideas.habits.blocked ? <p className="small" style={{ margin: 0 }}>🧱 {ideas.habits.blocked}</p>
+              : ideas.habits.ideas.length ? <div className="grid g2">{ideas.habits.ideas.map((i) => <IdeaCard key={i.id} idea={i} />)}</div>
+              : <p className="small muted" style={{ margin: 0 }}>Tus hábitos ya cubren lo que muestran tus datos. Cargá ánimo y capturas del reloj seguido para que pueda sugerirte más.</p>}
+          </div>
+          <div className="card">
+            <div className="card-head"><div><h3 className="h3">🔬 Lo que descubrí</h3><span className="sub">Cómo se relacionan tu sueño, tus días y tus hábitos (últimas 8 semanas)</span></div></div>
+            <FindingList items={ideas.findings} empty="Todavía no encontré relaciones claras. Necesito más días con hábitos, ánimo y datos del reloj." />
+            {ideas.findings.length > 0 && <p className="tiny muted" style={{ margin: '10px 0 0' }}>Son relaciones en tus datos, no causas seguras: otras cosas pueden influir.</p>}
+          </div>
+        </div>
+      ) : tab === 'today' ? (
         <>
           <div className="hero coach-hero" style={{ marginBottom: 16 }}>
             <div className="row" style={{ gap: 24, flexWrap: 'wrap', position: 'relative', zIndex: 1 }}>

@@ -15,6 +15,8 @@ import { navigate } from '../router';
 import { TimeByHabit } from '../components/TimeStats';
 import { MonthGrid, StreakCard } from '../components/MonthGrid';
 import { nonNegotiableStats } from '../lib/stats';
+import { ideasReport } from '../lib/ideas';
+import { FindingList } from '../components/IdeaCard';
 
 type Span = 7 | 30 | 90 | 365;
 
@@ -67,6 +69,7 @@ export function Analytics() {
 
   const impact = useMemo(() => moodImpact(data, metric), [data, metric]);
   const ins = useMemo(() => insights(data), [data]);
+  const deep = useMemo(() => ideasReport(data), [data]);
 
   if (!habits.length) {
     return (
@@ -154,6 +157,18 @@ export function Analytics() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {(deep.findings.length > 0 || deep.changes.length + deep.habits.ideas.length > 0) && (
+          <div className="card span3">
+            <div className="card-head">
+              <div><h3 className="h3">🔬 Análisis profundo</h3><span className="sub">Relaciones entre tu sueño, tus días y tus hábitos · últimas 8 semanas</span></div>
+            </div>
+            <FindingList items={deep.findings.slice(0, 4)} />
+            <button className="btn sm" style={{ marginTop: 12 }} onClick={() => navigate('coach-ideas')}>
+              💡 Ver {deep.changes.length + deep.habits.ideas.length > 0 ? `${deep.changes.length + deep.habits.ideas.length} ${deep.changes.length + deep.habits.ideas.length === 1 ? 'idea' : 'ideas'} para vos` : 'todo el análisis'} →
+            </button>
           </div>
         )}
 

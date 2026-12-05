@@ -38,14 +38,14 @@ const blank = (): Draft => ({
   why: '',
 });
 
-export function HabitForm({ open, onClose, habit }: { open: boolean; onClose: () => void; habit?: Habit | null }) {
+export function HabitForm({ open, onClose, habit, preset }: { open: boolean; onClose: () => void; habit?: Habit | null; preset?: Partial<Habit> }) {
   const { addHabit, updateHabit, changeGoal, habits } = useStore();
   const [d, setD] = useState<Draft>(blank());
   const [showEmoji, setShowEmoji] = useState(false);
   useEffect(() => {
-    if (open) setD(habit ? { ...blank(), ...habit } : blank());
+    if (open) setD(habit ? { ...blank(), ...habit } : preset ? ({ ...blank(), ...preset } as Draft) : blank());
     setShowEmoji(false);
-  }, [open, habit]);
+  }, [open, habit, preset]);
   const categories = Array.from(new Set(['General', 'Salud', 'Mente', 'Aprendizaje', 'Trabajo', 'Vínculos', 'Finanzas', ...habits.map((h) => h.category)]));
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const setFreq = (f: Frequency) => set({ frequency: f });

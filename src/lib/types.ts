@@ -152,7 +152,7 @@ export interface RitualDay {
 }
 
 /** Sugerencias de ajuste de metas que ya se respondieron (para no insistir). */
-export interface AdaptRecord { at: number; action: 'applied' | 'dismissed'; dir: 'down' | 'up' | 'shrink' }
+export interface AdaptRecord { at: number; action: 'applied' | 'dismissed'; dir: 'down' | 'up' | 'shrink' | 'idea' }
 
 export interface AppData {
   version: number;
