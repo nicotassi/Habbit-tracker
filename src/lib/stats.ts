@@ -519,3 +519,19 @@ export function nonNegotiableStats(data: AppData, days: string[], today = todayK
   }
   return { rate: total ? done / total : 0, total, done, fullDays, daysWith, streak };
 }
+
+/**
+ * Último día que le tocaba (dentro de la semana anterior) si quedó sin hacer: hacerlo en un día que
+ * no le toca lo "recupera". Solo para hábitos de días fijos (los diarios y los "N por semana" no lo necesitan).
+ */
+export function missedToRecover(h: Habit, logs: Logs, date: string): string | null {
+  if (h.frequency.type !== 'weekdays' || h.kind === 'avoid') return null;
+  for (let i = 1; i <= 6; i++) {
+    const d = addDays(date, -i);
+    if (d < h.createdAt) return null;
+    if (!isScheduled(h, d)) continue;
+    const e = entryOf(logs, d, h.id);
+    return !e?.skipped && !isDone(h, e, d) ? d : null;
+  }
+  return null;
+}

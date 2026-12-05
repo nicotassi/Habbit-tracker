@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { activeHabits, activityStreak, dayStats, entryOf, isDone, levelOf, matchesDay, nonNegotiableDay, xpOf } from '../lib/stats';
 import { addDays, fromKey, greeting, prettyDate, relativeDay, todayKey, WEEKDAYS_SHORT } from '../lib/date';
+import { ExtrasSection } from '../components/Extras';
 import { HabitRow } from '../components/HabitRow';
 import { MoodLogger } from '../components/MoodLogger';
 import { Empty, Ring, Seg } from '../components/ui';
@@ -109,14 +110,7 @@ export function Today() {
                       </div>
                     );
                   })}
-                  {habits.length > allScheduled.length && (
-                    <details className="not-today">
-                      <summary className="muted small">No programados {isToday ? 'hoy' : 'este día'} ({habits.length - allScheduled.length})</summary>
-                      <div className="habit-list" style={{ marginTop: 8, opacity: 0.75 }}>
-                        {habits.filter((h) => !matchesDay(h, date)).map((h) => <HabitRow key={h.id} habit={h} date={date} />)}
-                      </div>
-                    </details>
-                  )}
+                  <ExtrasSection date={date} habits={habits} />
                 </>
               )}
             </>

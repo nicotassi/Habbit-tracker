@@ -3,6 +3,7 @@ import { useStore } from '../lib/store';
 import { activeHabits, dayStats, matchesDay } from '../lib/stats';
 import { addDays, fromKey, MONTHS, prettyDate, todayKey, toKey, WEEKDAYS_SHORT, weekStartOf } from '../lib/date';
 import { HabitRow } from '../components/HabitRow';
+import { ExtrasSection } from '../components/Extras';
 import { MoodLogger, moodFace } from '../components/MoodLogger';
 import { Ring } from '../components/ui';
 
@@ -64,6 +65,7 @@ export function Calendar({ initial }: { initial?: string }) {
               {habits.filter((h) => matchesDay(h, sel)).map((h) => <HabitRow key={h.id} habit={h} date={sel} />)}
               {!habits.some((h) => matchesDay(h, sel)) && <div className="small muted">Sin hábitos programados.</div>}
             </div>
+            <ExtrasSection date={sel} habits={habits} />
           </div>
           <div className="card"><div className="card-head"><h3 className="h3">Ánimo</h3></div><MoodLogger date={sel} compact /></div>
         </div>

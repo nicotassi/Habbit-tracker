@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Habit, TimeOfDay } from '../lib/types';
 import { getData, useStore } from '../lib/store';
+import { ExtrasSection } from './Extras';
 import { activeHabits, entryOf, isDone, matchesDay, progressOf } from '../lib/stats';
 import { fmtSlot, slotFor, slotStatus, timeOfDayOf } from '../lib/schedule';
 import { todayKey } from '../lib/date';
@@ -127,7 +128,7 @@ export function DayView({ date }: { date: string }) {
     if (isToday) setTimeout(() => nowRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
   }, [date]); // eslint-disable-line
 
-  if (!habits.length) return <div className="card"><p className="small muted" style={{ margin: 0 }}>No hay hábitos para este día.</p></div>;
+  if (!habits.length) return <div className="card"><p className="small muted" style={{ margin: '0 0 8px' }}>No hay hábitos programados para este día.</p><ExtrasSection date={date} /></div>;
   const allDone = doneOf(habits);
 
   return (
@@ -224,6 +225,7 @@ export function DayView({ date }: { date: string }) {
           <div className="row wrap" style={{ gap: 6 }}>{anytime.map((h) => <Chip key={h.id} h={h} date={date} />)}</div>
         </section>
       )}
+      <div style={{ marginTop: 12 }}><ExtrasSection date={date} /></div>
       <p className="tiny muted" style={{ margin: '10px 2px 0' }}>Tocá un hábito de Sí/No para marcarlo; los demás abren su detalle. Los horarios se configuran al editar cada hábito.</p>
     </div>
   );

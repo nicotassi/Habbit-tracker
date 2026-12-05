@@ -1055,3 +1055,7 @@ button.mode-chip { cursor: pointer; }
 .notify-sub .lead-select { flex: 1 1 110px; max-width: 160px; }
 .every-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
 .every-row .time-input { width: 100%; }
+.extras { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.extra-more summary { cursor: pointer; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line-2); color: var(--ink-2); list-style: none; }
+.extra-more summary::-webkit-details-marker { display: none; }
+.extra-more[open] summary { margin-bottom: 4px; }

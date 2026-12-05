@@ -88,6 +88,7 @@ Para ver todos los análisis funcionando enseguida: **Ajustes → Cargar demo** 
 - XP, niveles y 26 logros desbloqueables. Confeti y sonido al completar.
 - Paleta de comandos (⌘K / Ctrl+K), atajos de teclado (N, 1–8).
 - **Pestañas de abajo a tu gusto:** en Más → Editar pestañas (o en Ajustes) elegís hasta 5 secciones para la barra de abajo y su orden; el resto queda en “Más”. Se guarda en tu cuenta.
+- **Extras y recuperar:** en Hoy (y en el calendario) podés marcar un hábito que no te tocaba ese día: queda como ⭐ Extra, no baja tu porcentaje del día y cuenta para tu semana. Si es de días fijos y lo fallaste el último día que te tocaba, aparece en “🛟 Para recuperar”: al hacerlo, ese día queda recuperado y la racha sigue. Un hábito ya hecho se puede sumar otra vez (⋯ → “Lo hice otra vez”, ✓×2).
 - **Avisos por hábito** (Editar → 🔔 Avisos): X minutos antes de su horario, en varios horarios fijos o cada X tiempo dentro de una franja (por ejemplo, agua cada 2 h de 9 a 21), con mensaje propio y la opción de dejar de avisar cuando ya lo cumpliste (en los de cantidad, al llegar a la meta; el aviso muestra cuánto llevás). El arranque y el cierre del día también se pueden avisar con anticipación.
 - **Cómo vas → Ideas** (sin IA, en el dispositivo):
   - *Mi lectura*: un resumen narrado de tu momento, tus pilares, tu mayor palanca, el patrón más fuerte y un foco para la semana.

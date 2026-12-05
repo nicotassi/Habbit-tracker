@@ -66,6 +66,10 @@ export interface Entry {
   value: number; // check: 1/0, count/quantity: número, avoid: 1 = recaída
   note?: string;
   skipped?: boolean; // día justificado (no rompe racha)
+  /** este día programado se recuperó haciéndolo otro día (fecha en que se hizo) */
+  recovered?: string;
+  /** este extra recupera un día programado que se había fallado (fecha recuperada) */
+  recovers?: string;
   at?: number; // timestamp
   seconds?: number; // tiempo dedicado ese día
 }

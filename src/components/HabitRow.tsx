@@ -1,14 +1,19 @@
 import { useState, type ReactNode } from 'react';
 import type { Habit } from '../lib/types';
 import { useStore, getData } from '../lib/store';
-import { dayStats, entryOf, isDone, progressOf, streaks, targetOn, timesOn, weekCount } from '../lib/stats';
-import { fromKey, todayKey } from '../lib/date';
+import { dayStats, entryOf, isDone, missedToRecover, progressOf, streaks, targetOn, timesOn, weekCount } from '../lib/stats';
+import { addDays, fromKey, todayKey, WEEKDAYS_LONG } from '../lib/date';
 import { askText, chime, confetti, floatXP, toast } from './ui';
 import { navigate } from '../router';
 import { rescueOf } from '../lib/forecast';
 import { fmtSlot, slotFor, slotStatus } from '../lib/schedule';
 import { fmtDuration, TimeButton } from './HabitTimer';
 
+
+function floatAt(el: HTMLElement | null) {
+  const r = el?.getBoundingClientRect();
+  floatXP(r ? r.left + r.width / 2 : window.innerWidth / 2, (r ? r.top : window.innerHeight / 2) - 10);
+}
 
 export function celebrate(el: HTMLElement | null, date: string) {
   const { settings } = getData();
@@ -26,7 +31,10 @@ export function celebrate(el: HTMLElement | null, date: string) {
   }, 0);
 }
 
-export function HabitRow({ habit: h, date }: { habit: Habit; date: string }) {
+const dayName = (d: string) => (d === todayKey() ? 'hoy' : d === addDays(todayKey(), -1) ? 'ayer' : `el ${WEEKDAYS_LONG[fromKey(d).getDay()]}`);
+
+/** extra: el hábito no le toca ese día (se puede hacer igual, suma como extra y puede recuperar un día fallado) */
+export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string; extra?: boolean }) {
   const logs = useStore((s) => s.logs);
   const weekStart = useStore((s) => s.settings.weekStart);
   const setEntry = useStore((s) => s.setEntry);
@@ -59,6 +67,28 @@ export function HabitRow({ habit: h, date }: { habit: Habit; date: string }) {
     }
   };
 
+  // hacer un extra el día después de fallar uno programado lo recupera (no corta la racha)
+  const recoverDay = extra && !done ? missedToRecover(h, logs, date) : null;
+  const commitExtra = (v: number, el: HTMLElement | null) => {
+    const nowDone = h.kind === 'check' ? v >= 1 : v >= target;
+    if (nowDone && !done && recoverDay) {
+      setEntry(recoverDay, h.id, { ...entryOf(logs, recoverDay, h.id), value: 0, skipped: true, recovered: date });
+      setEntry(date, h.id, { ...e, value: Math.max(0, v), skipped: false, at: e?.at ?? stamp(), recovers: recoverDay });
+      celebrate(el, date);
+      setTimeout(() => toast(`Recuperaste ${dayName(recoverDay)}: tu racha sigue`, '🔁'), 400);
+      return;
+    }
+    if (!nowDone && done && e?.recovers) {
+      // se deshizo: el día recuperado vuelve a quedar como estaba
+      const r = entryOf(logs, e.recovers, h.id);
+      if (r?.recovered === date) setEntry(e.recovers, h.id, r.note ? { value: 0, note: r.note } : null);
+      setEntry(date, h.id, v <= 0 && !e?.note ? null : { ...e, value: Math.max(0, v), recovers: undefined });
+      return;
+    }
+    commit(v, el);
+  };
+  const doCommit = extra ? commitExtra : commit;
+
   const step = h.kind === 'quantity' ? (target >= 1000 ? Math.round(target / 10) : target >= 100 ? 10 : target >= 20 ? 5 : 1) : 1;
 
   const weekly = h.frequency.type === 'perWeek' ? weekCount(h, logs, date, weekStart) : null;
@@ -70,7 +100,13 @@ export function HabitRow({ habit: h, date }: { habit: Habit; date: string }) {
   if (h.kind === 'avoid') meta.push({ text: beforeStart && !e ? 'Sin registrar' : done ? 'Día limpio' : 'Recaída' });
   if (slot) meta.push({ text: <>🕐 {fmtSlot(slot)}{status && <b className={`slot-badge ${status.kind}`}> {status.label}</b>}</> });
   if (weekly !== null && h.frequency.type === 'perWeek') meta.push({ text: `${weekly}/${timesOn(h, date)} esta semana` });
-  if (e?.skipped) meta.push({ text: '⏸ Salteado' });
+  if (e?.skipped) meta.push({ text: e.recovered ? `🔁 Recuperado: lo hiciste ${dayName(e.recovered)}` : '⏸ Salteado', cls: e.recovered ? 'm-good' : undefined });
+  if (extra) {
+    if (done) meta.unshift({ text: e?.recovers ? `⭐ Extra · recupera ${dayName(e.recovers)}` : '⭐ Extra', cls: 'm-good' });
+    else if (recoverDay) meta.unshift({ text: `🛟 Te faltó ${dayName(recoverDay)}: hacelo hoy y lo recuperás`, cls: 'm-warn' });
+    else meta.unshift({ text: 'No te tocaba: suma como extra' });
+  }
+  if (h.kind === 'check' && value > 1) meta.unshift({ text: `✓×${value} ${date === todayKey() ? 'hoy' : 'ese día'}`, cls: 'm-good' });
   if (h.kind === 'time') meta.push({ text: e?.seconds ? `⏱ ${fmtDuration(e.seconds)}${(e.value ?? 0) > 1 ? ` · ${e.value} veces` : ''}` : 'Sin tiempo registrado' });
   else if (e?.seconds) meta.push({ text: `⏱ ${fmtDuration(e.seconds)}` });
   if (e?.note) meta.push({ text: '📝' });
@@ -89,21 +125,21 @@ export function HabitRow({ habit: h, date }: { habit: Habit; date: string }) {
 
       {(h.kind === 'count' || h.kind === 'quantity') && (
         <div className="stepper">
-          <button onClick={(ev) => commit(value - step, ev.currentTarget)} aria-label="restar">−</button>
+          <button onClick={(ev) => doCommit(value - step, ev.currentTarget)} aria-label="restar">−</button>
           <div className="val" onClick={async () => {
             const r = await askText(`${h.name}: ¿cuánto${h.unit ? ` (${h.unit})` : ''}?`, String(value), { ok: 'Guardar' });
-            if (r !== null && r.trim() !== '' && !isNaN(Number(r.replace(',', '.')))) commit(Number(r.replace(',', '.')), null);
+            if (r !== null && r.trim() !== '' && !isNaN(Number(r.replace(',', '.')))) doCommit(Number(r.replace(',', '.')), null);
           }} style={{ cursor: 'text' }}>
             {value}<small>/{target}{h.unit ? ` ${h.unit}` : ''}</small>
           </div>
-          <button onClick={(ev) => commit(value + step, ev.currentTarget)} aria-label="sumar">+</button>
+          <button onClick={(ev) => doCommit(value + step, ev.currentTarget)} aria-label="sumar">+</button>
         </div>
       )}
 
       {(h.trackTime || h.kind === 'time') && h.kind !== 'avoid' && date === todayKey() && <TimeButton habit={h} />}
 
       {h.kind === 'check' && (
-        <button className={`checkbtn ${done ? 'on' : ''}`} style={done ? { background: h.color } : undefined} onClick={(ev) => commit(done ? 0 : 1, ev.currentTarget)} aria-label="completar">
+        <button className={`checkbtn ${done ? 'on' : ''}`} style={done ? { background: h.color } : undefined} onClick={(ev) => doCommit(done ? 0 : 1, ev.currentTarget)} aria-label="completar">
           {done ? '✓' : ''}
         </button>
       )}
@@ -126,6 +162,16 @@ export function HabitRow({ habit: h, date }: { habit: Habit; date: string }) {
         <button className="btn ghost icon" onClick={() => setMenu((m) => !m)} aria-label="más">⋯</button>
         {menu && (
           <div className="card" style={{ position: 'absolute', right: 0, top: 40, zIndex: 20, padding: 6, width: 210 }} onMouseLeave={() => setMenu(false)}>
+            {h.kind === 'check' && done && (
+              <button className="menu-item" onClick={(ev) => { setMenu(false); setEntry(date, h.id, { ...e, value: value + 1 }); toast(`${h.emoji} ${h.name}: ${value + 1} veces ${date === todayKey() ? 'hoy' : 'ese día'}. ¡Bien ahí!`, '💪'); floatAt(ev.currentTarget); }}>
+                ➕ Lo hice otra vez
+              </button>
+            )}
+            {h.kind === 'check' && value > 1 && (
+              <button className="menu-item" onClick={() => { setMenu(false); setEntry(date, h.id, { ...e!, value: value - 1 }); }}>
+                ➖ Una vez menos
+              </button>
+            )}
             <button className="menu-item"
               onClick={async () => { setMenu(false); const n = await askText('Nota para este día', e?.note ?? '', { multiline: true, ok: 'Guardar nota' }); if (n !== null) setEntry(date, h.id, { ...e, value: e?.value ?? 0, note: n }); }}>
               📝 Agregar nota
