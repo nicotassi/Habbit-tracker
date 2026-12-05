@@ -10,6 +10,7 @@ import { AdaptCard } from '../components/AdaptCard';
 import { adaptSuggestions } from '../lib/adapt';
 import { ideasReport } from '../lib/ideas';
 import { FindingList, IdeaCard } from '../components/IdeaCard';
+import { ImpactList, ReadingCard, TypeCard } from '../components/Impact';
 
 const TONE_COLOR = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--line-2)' } as const;
 
@@ -94,6 +95,11 @@ export function Coach() {
           {ideas.days < 14 && (
             <div className="past-banner"><span>🔬 Llevás {ideas.days} {ideas.days === 1 ? 'día' : 'días'} de datos. Con 2 semanas aparecen los primeros descubrimientos y con 4 a 8 semanas el análisis es mucho más fino.</span></div>
           )}
+          <ReadingCard r={ideas.reading} />
+          <div className="grid g2">
+            <ImpactList ranking={ideas.ranking} />
+            <TypeCard t={ideas.types} />
+          </div>
           <div className="card">
             <div className="card-head"><div><h3 className="h3">🔧 Cambios que te sugiero</h3><span className="sub">Ajustes a hábitos que ya tenés, según cómo te vienen saliendo</span></div></div>
             {ideas.changes.length ? <div className="grid g2">{ideas.changes.map((i) => <IdeaCard key={i.id} idea={i} />)}</div>

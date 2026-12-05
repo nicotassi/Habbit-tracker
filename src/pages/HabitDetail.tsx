@@ -12,6 +12,8 @@ import { HabitRow } from '../components/HabitRow';
 import { HabitForecast } from '../components/Forecast';
 import { HabitTimeCard } from '../components/TimeStats';
 import { AdaptCard } from '../components/AdaptCard';
+import { HabitImpactCard } from '../components/Impact';
+import { habitImpact } from '../lib/impact';
 import { adaptSuggestions } from '../lib/adapt';
 
 export function HabitDetail({ id }: { id: string }) {
@@ -55,6 +57,7 @@ export function HabitDetail({ id }: { id: string }) {
     }
     return { strength: strengthSpan, curStrength: strength.at(-1)?.score ?? 0, monthly, weekday, values, notes, moodW: mean(moodW), moodWo: mean(moodWo), nMood: moodW.length + moodWo.length };
   }, [h, data.logs, data.moods, span, ws, today]);
+  const impact = useMemo(() => (h && !h.archived ? habitImpact(data, h, today) : null), [data, h, today]);
 
   if (!h || !computed) return <div className="card"><Empty emoji="🤷" title="Hábito no encontrado"><button className="btn" onClick={() => navigate('habits')}>Volver</button></Empty></div>;
   const st = streaks(h, data.logs, ws);
@@ -180,6 +183,8 @@ export function HabitDetail({ id }: { id: string }) {
         <HabitTimeCard habit={h} />
 
         <HabitForecast habit={h} />
+
+        {impact && <HabitImpactCard r={impact} />}
 
         <div className="card">
           <div className="card-head"><h3 className="h3">Impacto en tu ánimo</h3></div>

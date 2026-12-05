@@ -1027,3 +1027,19 @@ button.mode-chip { cursor: pointer; }
 .idea-text { margin: 0 0 6px; color: var(--ink-2); line-height: 1.45; }
 .idea-card .btn { white-space: normal; }
 .seg-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 4px; margin-left: 5px; border-radius: 999px; background: var(--accent, var(--warn)); color: #fff; font-size: 10.5px; font-weight: 700; vertical-align: 1px; }
+
+.reading-card { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface)); }
+.reading-p { margin: 0; line-height: 1.55; font-size: 15px; }
+.reading-focus { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); font-weight: 600; font-size: 14px; line-height: 1.45; }
+.imp-row { display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%; border: 0; background: transparent; padding: 10px 4px; border-bottom: 1px solid var(--line); color: inherit; font: inherit; cursor: pointer; }
+.imp-row:last-child { border-bottom: 0; }
+.imp-rank { width: 22px; height: 22px; border-radius: 50%; background: var(--bg-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+.imp-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-tier { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; background: var(--bg-2); color: var(--ink-2); }
+.imp-tier.pilar { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+.imp-tier.importante { background: color-mix(in srgb, var(--good) 14%, var(--surface)); color: var(--good); }
+.imp-bar { height: 6px; border-radius: 999px; background: var(--bg-2); overflow: hidden; margin: 5px 0 4px; }
+.imp-bar span { display: block; height: 100%; border-radius: 999px; transition: width .4s; }
+.imp-sum { margin-bottom: 2px; line-height: 1.4; }
+.imp-effects { margin: 4px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.type-note { padding: 8px 10px; border-radius: 10px; background: var(--bg-2); line-height: 1.45; }

@@ -7,6 +7,7 @@ import { activeHabits, dayStats, entryOf, isDone, isScheduled, mean } from './st
 import { addDays, fromKey, range, toKey, todayKey } from './date';
 import { areasOver, isMovementHabit, metricValue } from './coach';
 import { slotFor } from './schedule';
+import { DOMAINS, impactRanking, leverageOf, typeAnalysis, type HabitImpact, type TypeAnalysis } from './impact';
 
 export type IdeaTone = 'good' | 'warn' | 'info';
 
@@ -293,28 +294,52 @@ export function changeIdeas(data: AppData, today = todayKey()): Idea[] {
     evidence: 'Últimas 8 semanas',
   });
 
-  // d) un hábito que sostiene todo y todavía no es no negociable
+  // d) pesos: lo que más mueve tu vida y todavía no es no negociable (o al revés)
+  const ranking = impactRanking(data, today);
   const anchor = deepFindings(data, today).find((f) => f.id.startsWith('anchor-'));
-  const ah = anchor && habits.find((h) => `anchor-${h.id}` === anchor.id);
-  if (ah && !ah.nonNegotiable) out.push({
-    id: `nn-${ah.id}`, icon: '🔒', weight: 22,
-    title: `Hacé no negociable a ${name(ah)}`,
-    text: 'Es tu hábito ancla: cuando sale, sale casi todo lo demás. Marcarlo como no negociable lo pone primero en tu día y en tus avisos.',
-    action: { kind: 'nn', habit: ah, label: 'Marcar no negociable' },
+  const pillar = ranking.find((r) => r.tier === 'pilar' && r.confidence >= 0.45 && !r.habit.nonNegotiable)
+    ?? (anchor ? ranking.find((r) => `anchor-${r.habit.id}` === anchor.id && !r.habit.nonNegotiable) : undefined);
+  if (pillar) out.push({
+    id: `nn-${pillar.habit.id}`, icon: '🔒', weight: 22,
+    title: `Hacé no negociable a ${name(pillar.habit)}`,
+    text: `Es de lo que más pesa en tu día (${pillar.score}/100). ${pillar.summary} Marcarlo como no negociable lo pone primero en tu día y en tus avisos.`,
+    evidence: pillar.basis,
+    action: { kind: 'nn', habit: pillar.habit, label: 'Marcar no negociable' },
   });
+  const weakNN = ranking.filter((r) => r.habit.nonNegotiable && r.confidence >= 0.6 && r.score < 50).pop();
+  if (weakNN) out.push({
+    id: `nn-weak-${weakNN.habit.id}`, icon: '🤔', weight: 12,
+    title: `${name(weakNN.habit)}: ¿sigue siendo no negociable?`,
+    text: `En tus datos, los días que lo hacés no cambian mucho el resto (${weakNN.score}/100). Puede que igual sea importante por otras razones, y está perfecto; si no, liberá ese lugar para algo que pese más.`,
+    evidence: weakNN.basis,
+    action: { kind: 'edit', habit: weakNN.habit, label: 'Revisar el hábito' },
+  });
+  // un hábito que te está costando algo (sueño, energía, estrés)
+  const costly = ranking.find((r) => r.daysWith >= 6 && r.warnings.length > 0);
+  if (costly) {
+    const w = costly.warnings[0];
+    out.push({
+      id: `cost-${costly.habit.id}-${w.key}`, icon: '⚖️', weight: 24,
+      title: `${name(costly.habit)} tiene un costo`,
+      text: `Los días que lo hacés, ${w.text}. No es para dejarlo, pero quizás conviene cambiarle el horario o la intensidad${/sueño|dormís/.test(w.text) ? ' (por ejemplo, más temprano)' : ''}.`,
+      evidence: costly.basis,
+      action: { kind: 'edit', habit: costly.habit, label: 'Ajustar el hábito' },
+    });
+  }
 
   // e) demasiados hábitos para lo que se viene cumpliendo
   const last14 = days.slice(-14);
   const rates = last14.map((d) => dayRate(data, d)).filter((v): v is number => v !== undefined);
   const avg14 = rates.length ? mean(rates) : 1;
-  const dayHabits = habits.filter((h) => isDayHabit(h) && h.kind !== 'avoid' && !h.nonNegotiable && h.createdAt <= addDays(today, -14));
+  const heavy = new Set(ranking.filter((r) => r.score >= 70).map((r) => r.habit.id));
+  const dayHabits = habits.filter((h) => isDayHabit(h) && h.kind !== 'avoid' && !h.nonNegotiable && !heavy.has(h.id) && h.createdAt <= addDays(today, -14));
   if (habits.length >= 6 && avg14 < 0.55 && dayHabits.length) {
     const rateOf = (h: Habit) => { const c = last14.filter((d) => counted(data, h, d)); return c.length ? c.filter((d) => done(data, h, d)).length / c.length : 1; };
     const weakest = dayHabits.map((h) => ({ h, r: rateOf(h) })).sort((a, b) => a.r - b.r)[0];
     if (weakest.r < 0.3) out.push({
       id: `pause-${weakest.h.id}`, icon: '⏸️', weight: 35,
       title: 'Tenés más hábitos de los que hoy podés sostener',
-      text: `Cumplís el ${pct(avg14)} del total. Pausar ${name(weakest.h)} (${pct(weakest.r)} en 2 semanas) libera energía para el resto. Se archiva con todo su historial y lo podés retomar cuando quieras.`,
+      text: `Cumplís el ${pct(avg14)} del total. Pausar ${name(weakest.h)} (${pct(weakest.r)} en 2 semanas, y no es de lo que más pesa en tu vida) libera energía para lo importante. Se archiva con todo su historial y lo podés retomar cuando quieras.`,
       evidence: `${habits.length} hábitos activos`,
       action: { kind: 'pause', habit: weakest.h, label: `Pausar ${weakest.h.name}` },
     });
@@ -461,15 +486,85 @@ export function habitIdeas(data: AppData, today = todayKey()): HabitIdeas {
 
 /* ---------- Todo junto, sin lo que ya respondiste ---------- */
 
-export interface IdeasReport { findings: Finding[]; changes: Idea[]; habits: HabitIdeas; days: number }
+export interface IdeasReport { findings: Finding[]; changes: Idea[]; habits: HabitIdeas; days: number; ranking: HabitImpact[]; types: TypeAnalysis; reading: Reading }
 
 export function ideasReport(data: AppData, today = todayKey(), now = Date.now()): IdeasReport {
   const fresh = (id: string) => { const r = data.adapt?.[`idea:${id}`]; return !r || now - r.at >= IDEA_COOLDOWN; };
   const h = habitIdeas(data, today);
+  const findings = deepFindings(data, today);
+  const ranking = impactRanking(data, today);
+  const types = typeAnalysis(data, ranking, today);
   return {
-    findings: deepFindings(data, today),
+    ranking, types, reading: myReading(data, today, ranking, types, findings),
+    findings,
     changes: changeIdeas(data, today).filter((i) => fresh(i.id)).slice(0, 4),
     habits: { ...h, ideas: h.ideas.filter((i) => fresh(i.id)) },
     days: windowDays(data, today).length,
   };
+}
+
+/* ---------- Mi lectura: todo lo anterior contado como lo haría alguien que mira tus datos ---------- */
+
+export interface Reading { paragraphs: string[]; focus?: string; learning: boolean }
+
+function pickBy<T>(opts: T[], seed: string): T {
+  let h = 0;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return opts[Math.abs(h) % opts.length];
+}
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+
+export function myReading(data: AppData, today: string, ranking: HabitImpact[], types: TypeAnalysis, findings: Finding[]): Reading {
+  const seed = `${today.slice(0, 8)}${Math.floor(+today.slice(8) / 7)}`; // cambia de semana en semana
+  const days = windowDays(data, today);
+  const out: string[] = [];
+  if (!ranking.length) return { paragraphs: ['Todavía no tenés hábitos activos. Sumá uno o dos y empiezo a leer tus datos.'], learning: true };
+  const learning = days.length < 14;
+
+  // 1) el momento
+  const rateOver = (ds: string[]) => { const r = ds.map((d) => dayRate(data, d)).filter((v): v is number => v !== undefined); return r.length >= 4 ? mean(r) : undefined; };
+  const now = rateOver(range(addDays(today, -14), addDays(today, -1)));
+  const before = rateOver(range(addDays(today, -28), addDays(today, -15)));
+  if (learning) out.push(`Todavía te estoy conociendo: llevo ${days.length} ${days.length === 1 ? 'día' : 'días'} de datos. Por ahora mi lectura se apoya sobre todo en el tipo de cada hábito; a medida que cargues días, se va a basar en lo que de verdad te pasa a vos.`);
+  else if (now !== undefined && before !== undefined && Math.abs(now - before) >= 0.07) out.push(now > before
+    ? pickBy([`Venís en subida: en las últimas dos semanas cumpliste el ${pct(now)} de tus hábitos, contra ${pct(before)} de las dos anteriores.`, `Buen momento: pasaste del ${pct(before)} al ${pct(now)} de cumplimiento en las últimas dos semanas. Algo estás haciendo bien.`], seed)
+    : pickBy([`Vengo viendo una baja: del ${pct(before)} al ${pct(now)} en las últimas dos semanas. No es grave, pero conviene volver a lo básico.`, `Las últimas dos semanas aflojaste un poco (${pct(now)} contra ${pct(before)}). Pasa: lo importante es no dejar que se vuelva tendencia.`], seed));
+  else if (now !== undefined) out.push(pickBy([`Estás estable, cumpliendo alrededor del ${pct(now)} de tus hábitos.`, `Venís parejo: un ${pct(now)} de cumplimiento en las últimas dos semanas.`], seed));
+
+  // 2) los pilares
+  const pillars = ranking.filter((r) => r.tier === 'pilar').slice(0, 3);
+  const top = pillars.length ? pillars : ranking.slice(0, 2);
+  const measuredTop = top.find((r) => r.confidence >= 0.4 && r.effects.length);
+  const names = top.map((r) => `${r.habit.emoji} ${r.habit.name}`);
+  let p2 = `${pickBy(['Tu vida hoy gira alrededor de', 'Lo que más pesa en tu día es', 'Tus pilares son'], seed + 'p')} ${list(names)}.`;
+  if (measuredTop) p2 += ` Se nota en tus datos: cuando hacés ${measuredTop.habit.name}, ${measuredTop.effects.slice(0, 2).map((e) => e.text).join(' y ')}.`;
+  else p2 += ` ${top.length > 1 ? 'Son hábitos' : 'Es un hábito'} de ${list([...new Set(top.map((r) => DOMAINS[r.domain].label))])}, de los que más influyen en todo lo demás.`;
+  const weakPillar = top.filter((r) => r.rate < 0.6).sort((a, b) => a.rate - b.rate)[0];
+  if (weakPillar) p2 += ` Ojo que ${weakPillar.habit.name} lo venís cumpliendo el ${pct(weakPillar.rate)}.`;
+  else if (top.every((r) => r.rate >= 0.8)) p2 += ' Y los venís sosteniendo muy bien.';
+  out.push(p2);
+
+  // 3) la palanca
+  const lev = leverageOf(data, ranking, today);
+  if (lev && lev.imp.habit.id !== weakPillar?.habit.id) out.push(`Tu mayor palanca ahora es ${lev.imp.habit.emoji} ${lev.imp.habit.name}: pesa mucho (${lev.imp.score}/100) y lo estás cumpliendo el ${pct(lev.imp.rate)}. ${lev.gain ?? 'Es donde un poco más de constancia rinde más.'}`);
+  else if (lev?.gain) out.push(lev.gain);
+
+  // 4) el patrón más fuerte y lo que dicen los tipos
+  const f = findings.find((x) => !x.id.startsWith('anchor-'));
+  const typeNote = types.notes[0];
+  const extra = [f && `${f.title}: ${f.text.split('. ')[0].replace(/\.$/, '')}.`, typeNote].filter(Boolean) as string[];
+  if (extra.length) out.push(extra.slice(0, 2).join(' '));
+
+  // 5) lo que no cuadra
+  const unNN = ranking.find((r) => r.tier === 'pilar' && r.confidence >= 0.45 && !r.habit.nonNegotiable);
+  if (unNN) out.push(`Algo que no cuadra: ${unNN.habit.name} pesa como un no negociable pero no lo tenés marcado así.`);
+  const cost = ranking.find((r) => r.daysWith >= 6 && r.warnings.length > 0);
+  if (cost) out.push(`Y un dato a mirar: los días que hacés ${cost.habit.name}, ${cost.warnings[0].text}.`);
+
+  // foco de la semana
+  const focusH = weakPillar ?? lev?.imp ?? top[0];
+  const focus = focusH.rate >= 0.85
+    ? `Esta semana: mantené ${focusH.habit.emoji} ${focusH.habit.name} como está y elegí una sola cosa más para mejorar.`
+    : `Esta semana, una sola cosa: ${focusH.habit.emoji} ${focusH.habit.name} ${focusH.habit.frequency.type === 'perWeek' ? `${focusH.habit.frequency.times} veces` : 'todos los días que toque'}, aunque sea en su versión mínima.${focusH.ripple !== undefined && focusH.ripple > 0.1 && focusH.confidence >= 0.3 ? ' Si sale eso, sale casi todo lo demás.' : ''}`;
+  return { paragraphs: out, focus, learning };
 }

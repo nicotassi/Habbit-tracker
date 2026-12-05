@@ -88,6 +88,12 @@ Para ver todos los análisis funcionando enseguida: **Ajustes → Cargar demo** 
 - XP, niveles y 26 logros desbloqueables. Confeti y sonido al completar.
 - Paleta de comandos (⌘K / Ctrl+K), atajos de teclado (N, 1–8).
 - **Pestañas de abajo a tu gusto:** en Más → Editar pestañas (o en Ajustes) elegís hasta 5 secciones para la barra de abajo y su orden; el resto queda en “Más”. Se guarda en tu cuenta.
+- **Cómo vas → Ideas** (sin IA, en el dispositivo):
+  - *Mi lectura*: un resumen narrado de tu momento, tus pilares, tu mayor palanca, el patrón más fuerte y un foco para la semana.
+  - *Qué pesa más en tu vida*: puntaje de 0 a 100 por hábito que combina el tipo de hábito (según tu categoría o el nombre: descanso, cuerpo, vida interior, vínculos…) con lo que miden tus datos (efecto en el resto de tus hábitos, ánimo, energía, estrés, sueño y el día siguiente, con un filtro estadístico para no tomar casualidades). Con pocos datos pesa más lo estimado; con más días, lo medido. Pilar / Importante / Complemento, también en el detalle de cada hábito.
+  - *Por tipo de hábito*: cumplimiento por categoría, momento del día y frecuencia, con conclusiones.
+  - *Cambios sugeridos* con botón para aplicarlos (sacar un día que nunca sale, mover el horario, encadenar, hacer no negociable un pilar, revisar un no negociable que no mueve nada, hábitos con un costo como menos sueño, pausar cuando hay demasiados) y *hábitos nuevos* solo cuando tus datos muestran una necesidad.
+  - *Lo que descubrí*: sueño → cumplimiento y energía, sueño irregular, hábito ancla, inercia entre días, efecto del ritual, fin de semana, horarios, día de ánimo más bajo.
 - Tema claro/oscuro/grafito/sistema, color de acento y tamaño de letra (5 niveles).
 - Exportar backup JSON / CSV e importar.
 
