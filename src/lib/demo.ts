@@ -26,14 +26,14 @@ export function buildDemo(): AppData {
     ...p,
   });
   const habits: Habit[] = [
-    mk({ name: 'Meditar', emoji: '🧘', color: '#8b7fd1', kind: 'quantity', target: 10, unit: 'min', category: 'Mente', timeOfDay: 'morning', why: 'Para empezar el día con calma' }, 0),
+    mk({ name: 'Lectura y oración', emoji: '🙏', color: '#b08a2e', kind: 'quantity', target: 15, unit: 'min', category: 'Fe', timeOfDay: 'morning', nonNegotiable: true, why: 'Lo primero del día' }, 0),
     mk({ name: 'Tomar agua', emoji: '💧', color: '#4ea3d9', kind: 'count', target: 8, unit: 'vasos', category: 'Salud' }, 1),
     mk({ name: 'Leer', emoji: '📚', color: '#d08a4a', kind: 'quantity', target: 20, unit: 'páginas', category: 'Mente', timeOfDay: 'evening' }, 2),
     mk({ name: 'Entrenar', emoji: '🏋️', color: '#d4574a', kind: 'check', frequency: { type: 'perWeek', times: 4 }, category: 'Salud', timeOfDay: 'afternoon' }, 3),
     mk({ name: 'Caminar 8k pasos', emoji: '🚶', color: '#5aa469', kind: 'check', category: 'Salud' }, 4),
     mk({ name: 'Sin redes antes de dormir', emoji: '📵', color: '#5f6b7a', kind: 'avoid', category: 'Mente', timeOfDay: 'evening' }, 5),
     mk({ name: 'Inglés', emoji: '🗣️', color: '#c9a227', kind: 'quantity', target: 15, unit: 'min', frequency: { type: 'weekdays', days: [1, 2, 3, 4, 5] }, category: 'Aprendizaje' }, 6),
-    mk({ name: 'Escribir diario', emoji: '✍️', color: '#b5838d', kind: 'check', category: 'Mente', timeOfDay: 'evening' }, 7),
+    mk({ name: 'Tiempo con la familia', emoji: '🏡', color: '#b5838d', kind: 'check', category: 'Familia', timeOfDay: 'evening' }, 7),
   ];
   const skill = [0.72, 0.6, 0.55, 0.62, 0.68, 0.7, 0.5, 0.45];
   const logs: Logs = {};

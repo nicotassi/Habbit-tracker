@@ -1,55 +1,53 @@
+import { useMemo } from 'react';
 import { useStore } from '../lib/store';
-import { ACHIEVEMENTS } from '../lib/achievements';
-import { LEVEL_TITLES, levelOf, levelTitle, xpOf } from '../lib/stats';
-import { Bar, Ring } from '../components/ui';
+import { HITOS, evaluateHitos } from '../lib/hitos';
 
+/** Hitos de fidelidad (reemplazan a los logros con XP). */
 export function Achievements() {
   const data = useStore();
-  const xp = xpOf(data);
-  const lv = levelOf(xp);
-  const got = ACHIEVEMENTS.filter((a) => data.unlocked[a.id]).length;
+  const { totals } = useMemo(() => evaluateHitos(data), [data]);
+  const groups = [...new Set(HITOS.map((h) => h.group))];
+  const got = HITOS.filter((h) => h.value(totals) >= h.need).length;
   return (
     <div>
       <div className="page-head">
-        <div><div className="eyebrow">Logros · {got}/{ACHIEVEMENTS.length}</div><h1 className="title">Tu <em>colección</em></h1></div>
+        <div><div className="eyebrow">Hitos de fidelidad · {got} de {HITOS.length}</div><h1 className="title">Fiel en lo <em>poco</em></h1></div>
       </div>
-      <div className="hero" style={{ marginBottom: 16 }}>
-        <div className="row" style={{ gap: 28, flexWrap: 'wrap', position: 'relative', zIndex: 1 }}>
-          <Ring value={lv.progress} size={120} stroke={10} color="#f3b378" track="rgba(255,255,255,.12)">
-            <div className="serif" style={{ fontSize: 40, lineHeight: 1 }}>{lv.level}</div>
-          </Ring>
-          <div className="grow">
-            <div className="muted small">Nivel {lv.level}</div>
-            <div className="big">{levelTitle(lv.level)}</div>
-            <div className="muted small" style={{ marginTop: 6 }}>{xp} XP · faltan {lv.toNext} para {levelTitle(lv.level + 1)}</div>
-            <div className="tiny muted" style={{ marginTop: 10 }}>+10 XP por hábito · +5 por registro de ánimo · +1 cada 5 min de foco · +25 por revisión semanal</div>
+      <div className="hero hitos-hero" style={{ marginBottom: 16 }}>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div className="hitos-totals">
+            <div><b>{totals.faithful}</b><span>días fieles</span></div>
+            <div><b>{totals.godFirst}</b><span>mañanas con Dios primero</span></div>
+            <div><b>{totals.returnsNextDay}</b><span>veces que volviste al día siguiente</span></div>
+            <div><b>{totals.examen}</b><span>exámenes</span></div>
           </div>
+          <p className="small" style={{ opacity: .8, margin: '14px 0 0' }}>“El que es fiel en lo muy poco, también en lo más es fiel.” — Lucas 16:10</p>
         </div>
       </div>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="card-head"><h3 className="h3">Camino de niveles</h3></div>
-        <div className="row wrap" style={{ gap: 8 }}>
-          {LEVEL_TITLES.map((t, i) => (
-            <span key={t} className={`chip ${i + 1 === lv.level ? 'on' : ''}`} style={{ opacity: i + 1 > lv.level ? 0.45 : 1 }}>{i + 1}. {t}</span>
-          ))}
-        </div>
-        <div style={{ marginTop: 14 }}><Bar value={got / ACHIEVEMENTS.length} /></div>
-      </div>
-      <div className="grid g3">
-        {ACHIEVEMENTS.map((a) => {
-          const t = data.unlocked[a.id];
-          return (
-            <div key={a.id} className={`ach ${t ? '' : 'locked'}`}>
-              <div className="e">{a.emoji}</div>
-              <div>
-                <div style={{ fontWeight: 600 }}>{a.title}</div>
-                <div className="small muted">{a.desc}</div>
-                {t && <div className="tiny" style={{ color: 'var(--good)', marginTop: 2 }}>Desbloqueado el {new Date(t).toLocaleDateString('es')}</div>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {groups.map((g) => (
+        <section key={g} style={{ marginBottom: 18 }}>
+          <h2 className="h3" style={{ margin: '0 0 8px' }}>{g}</h2>
+          <div className="grid g3">
+            {HITOS.filter((h) => h.group === g).map((h) => {
+              const v = Math.min(h.need, h.value(totals));
+              const ok = v >= h.need;
+              return (
+                <div key={h.id} className={`hito ${ok ? 'ok' : ''}`}>
+                  <div className="hito-seal" aria-hidden="true">{ok ? '✓' : `${v}`}</div>
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600 }}>{h.title}</div>
+                    <div className="small muted">{h.desc}</div>
+                    {!ok && <div className="hito-bar"><span style={{ width: `${(v / h.need) * 100}%` }} /></div>}
+                    {ok && h.verse && <div className="tiny hito-verse">“{h.verse.text}” — {h.verse.ref}</div>}
+                    {!ok && <div className="tiny muted">{v} de {h.need}</div>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      <p className="tiny muted">Día fiel = hiciste lo de Dios y tus no negociables. “Dios primero” = la oración fue lo primero que tildaste ese día.</p>
     </div>
   );
 }

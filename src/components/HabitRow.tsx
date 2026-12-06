@@ -1,33 +1,25 @@
 import { useState, type ReactNode } from 'react';
 import type { Habit } from '../lib/types';
 import { useStore, getData } from '../lib/store';
-import { dayStats, entryOf, isDone, missedToRecover, progressOf, streaks, targetOn, timesOn, weekCount } from '../lib/stats';
+import { dayStats, entryOf, isDone, missedToRecover, progressOf, targetOn, timesOn, weekCount } from '../lib/stats';
 import { addDays, fromKey, todayKey, WEEKDAYS_LONG } from '../lib/date';
-import { askText, chime, confetti, floatXP, toast } from './ui';
+import { askText, chime, toast } from './ui';
 import { navigate } from '../router';
 import { rescueOf } from '../lib/forecast';
 import { fmtSlot, slotFor, slotStatus } from '../lib/schedule';
 import { fmtDuration, TimeButton } from './HabitTimer';
 
 
-function floatAt(el: HTMLElement | null) {
-  const r = el?.getBoundingClientRect();
-  floatXP(r ? r.left + r.width / 2 : window.innerWidth / 2, (r ? r.top : window.innerHeight / 2) - 10);
-}
+function floatAt(_el: HTMLElement | null) { /* sin XP: el progreso es la fidelidad */ }
 
-export function celebrate(el: HTMLElement | null, date: string) {
+export function celebrate(_el: HTMLElement | null, date: string) {
   const { settings } = getData();
-  const rect = el?.getBoundingClientRect();
-  const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-  const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
   // esperar a que el store se actualice
   setTimeout(() => {
     const s = dayStats(getData(), date);
     const perfect = s.total > 0 && s.done === s.total;
-    floatXP(x, y - 18);
-    if (settings.confetti) confetti(x, y, perfect ? 160 : 36);
     if (settings.sound) chime(perfect);
-    if (perfect) toast('¡Día perfecto! Completaste todo', '🌟');
+    if (perfect) toast('Hiciste todo lo de hoy. Bien hecho, siervo fiel', '✓');
   }, 0);
 }
 
@@ -44,7 +36,6 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
   const done = isDone(h, e, date);
   const prog = progressOf(h, e, date);
   const target = targetOn(h, date);
-  const st = streaks(h, logs, weekStart, date);
   const value = e?.value ?? 0;
   const beforeStart = date < h.createdAt;
   const rescue = rescueOf(h, logs, date);
@@ -110,7 +101,6 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
   if (h.kind === 'time') meta.push({ text: e?.seconds ? `⏱ ${fmtDuration(e.seconds)}${(e.value ?? 0) > 1 ? ` · ${e.value} veces` : ''}` : 'Sin tiempo registrado' });
   else if (e?.seconds) meta.push({ text: `⏱ ${fmtDuration(e.seconds)}` });
   if (e?.note) meta.push({ text: '📝' });
-  if (!meta.length && st.current >= 3) meta.push({ text: `🔥 ${st.current} ${st.unit}` });
 
   return (
     <div className={`habit-row ${done ? 'done' : ''} ${h.nonNegotiable ? 'nn' : ''}`}>

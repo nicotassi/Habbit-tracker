@@ -5,6 +5,7 @@ import { copyBackup, exportCSV, exportJSON, parseBackup, readBackup } from '../l
 import type { AppData } from '../lib/types';
 import { askConfirm, askText, Seg, toast } from '../components/ui';
 import { navigate } from '../router';
+import { todayKey } from '../lib/date';
 import { changePin, deleteAccount, flush, logout, pull, useCloud } from '../lib/cloud';
 import { InstallCard } from '../components/Install';
 import { NavEditor } from '../components/NavEditor';
@@ -63,7 +64,13 @@ export function Settings() {
           <div className="field"><span className="label">La semana empieza el</span>
             <Seg value={settings.weekStart} onChange={(w) => setSettings({ weekStart: w })} options={[{ v: 1, l: 'Lunes' }, { v: 0, l: 'Domingo' }]} />
           </div>
-          <Toggle label="🎉 Confeti al completar" on={settings.confetti} set={(v) => setSettings({ confetti: v })} />
+          <div className="field"><span className="label">Día de reposo</span>
+            <select className="input" value={settings.restDay ?? 'none'} onChange={(e) => { const v = e.target.value; setSettings({ restDay: v === 'none' ? null : Number(v), restFrom: todayKey() }); }}>
+              <option value="none">Sin día de reposo</option>
+              {['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'].map((d, i) => <option key={i} value={i}>{d}</option>)}
+            </select>
+            <span className="tiny muted" style={{ marginTop: 6 }}>Ese día descansan los hábitos de trabajo y entrenamiento (no cuentan como fallados). Dios, tu casa y tus no negociables siguen. Es el día del examen de la semana.</span>
+          </div>
           <Toggle label="🔔 Sonido al completar" on={settings.sound} set={(v) => setSettings({ sound: v })} />
         </div>
 

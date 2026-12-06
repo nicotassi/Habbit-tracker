@@ -100,7 +100,7 @@ export function Goals() {
               <span className="label">Calificá tu semana</span>
               <div className="row" style={{ gap: 4 }}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} className="btn ghost icon" style={{ fontSize: 22 }} onClick={() => { setReview({ ...rv, rating: n }); toast('Revisión guardada · +25 XP', '🪞'); }}>{n <= rv.rating ? '★' : '☆'}</button>
+                  <button key={n} className="btn ghost icon" style={{ fontSize: 22 }} onClick={() => { setReview({ ...rv, rating: n }); toast('Revisión guardada', '✓'); }}>{n <= rv.rating ? '★' : '☆'}</button>
                 ))}
               </div>
             </div>

@@ -6,6 +6,7 @@ import type { AppData } from './types';
 import { getData, useStore } from './store';
 import { rpc, useCloud } from './cloud';
 import { buildDayPlan } from './engine';
+import { orderOf } from './order';
 import { activeHabits, entryOf, isDone, isScheduled, matchesDay, nonNegotiableDay, targetOn } from './stats';
 import { alertsOf, alertTimesFor, hhmm as fmtMin, toMin } from './alerts';
 import { slotFor } from './schedule';
@@ -55,15 +56,14 @@ export function buildPushPlan(data: AppData, now = new Date(), days = 7): PushIt
       const mLead = s.morningLead ?? 0;
       const when = at(date, minus(s.ritualMorning || '08:00', mLead));
       if (when > now && plan.items.length) {
-        const nn = plan.items.filter((x) => x.habit.nonNegotiable);
-        const first = plan.items.find((x) => !x.done && x.habit.kind !== 'avoid');
+        const god = plan.items.filter((x) => orderOf(x.habit) === 'dios' && !x.done);
+        const nn = plan.items.filter((x) => x.habit.nonNegotiable && orderOf(x.habit) !== 'dios');
         const bits: string[] = [];
-        if (nn.length) bits.push(`🔒 ${list(nn.map((x) => x.habit.name))}.`);
-        if (first) bits.push(`Primer paso: ${first.habit.emoji} ${first.habit.name}.`);
-        bits.push('Arrancá tu día en 30 segundos.');
-        // el tipo de día solo se sabe con los datos de ese día; para los próximos, un saludo con el resumen
-        let title = isToday ? `☀️ ${plan.title}` : `☀️ Buen día${s.name ? `, ${s.name}` : ''}: ${plan.items.length === 1 ? '1 hábito' : `${plan.items.length} hábitos`} hoy`;
-        if (mLead) title = `☀️ En ${leadLabel(mLead)}: tu arranque · ${title.replace(/^☀️ /, '')}`;
+        if (god.length) bits.push('Antes del celular y de todo lo demás.');
+        if (nn.length) bits.push(`Hoy no se negocia: ${list(nn.map((x) => x.habit.name))}.`);
+        if (!god.length) bits.push('Empezá el día con Dios, aunque sean unos minutos.');
+        let title = god.length ? `🙏 Lo primero: ${god[0].habit.name}` : `☀️ Buen día${s.name ? `, ${s.name}` : ''}`;
+        if (mLead) title = `${title} · en ${leadLabel(mLead)}`;
         out.push({ key: `m|${date}`, at: when.toISOString(), title, body: bits.join(' '), url: '#ritual-morning' });
       }
     }
@@ -106,14 +106,13 @@ export function buildPushPlan(data: AppData, now = new Date(), days = 7): PushIt
       const eLead = s.eveningLead ?? 0;
       const when = at(date, minus(s.ritualEvening || '21:30', eLead));
       if (when > now) {
-        let body = 'Cerrá el día en 30 segundos: lo que quedó, cómo estuviste y cómo viene mañana.';
+        let body = 'Gracias, dónde viste a Dios, lo que falló y lo primero de mañana. Dos minutos.';
         if (isToday) {
           const pending = plan.items.filter((x) => !x.done && x.habit.kind !== 'avoid');
           const nn = nonNegotiableDay(data, date);
-          if (!pending.length) body = '🏆 Día completo. Cerralo en 30 segundos y mirá cómo viene mañana.';
-          else body = `Te ${pending.length === 1 ? 'queda 1 hábito' : `quedan ${pending.length} hábitos`}${nn.pending.length ? ` (🔒 ${list(nn.pending.map((h) => h.name))})` : ''}. Todavía suma: cerrá el día en 30 segundos.`;
+          if (pending.length) body = `Te ${pending.length === 1 ? 'queda 1 hábito' : `quedan ${pending.length} hábitos`}${nn.pending.length ? ` (${list(nn.pending.map((h) => h.name))})` : ''}. Y después, tu examen: gracias, lo que falló y mañana.`;
         }
-        out.push({ key: `e|${date}`, at: when.toISOString(), title: eLead ? `🌙 En ${leadLabel(eLead)}: cierre del día` : '🌙 Cierre del día', body, url: '#ritual-evening' });
+        out.push({ key: `e|${date}`, at: when.toISOString(), title: eLead ? `🌙 En ${leadLabel(eLead)}: tu examen` : '🌙 Tu examen', body, url: '#examen' });
       }
     }
   }

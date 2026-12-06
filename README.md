@@ -1,6 +1,6 @@
-# Ritmo — hábitos, ánimo y progreso
+# Ritmo — disciplina con el orden de Dios
 
-App web (PWA, instalable y offline) para trackear hábitos sin límite, registrar tu estado de ánimo y analizar tu avance. Estética cálida y minimalista: fondo crema, tipografía serif, tarjetas suaves y modo oscuro.
+App web (PWA, instalable y offline) para formarte en disciplina con el orden de Dios en tu vida: primero Dios, después tu casa, tu cuerpo, tu trabajo y lo demás. Trackea hábitos sin límite, tu ánimo y tu avance, y una guía te va mostrando hacia dónde ir. Estética cálida y minimalista: fondo crema, tipografía serif, tarjetas suaves y modo oscuro.
 
 ## Abrirla
 
@@ -17,6 +17,28 @@ npm run build    # genera dist/ (se puede subir a cualquier hosting estático)
 Para ver todos los análisis funcionando enseguida: **Ajustes → Cargar demo** (carga 4 meses de datos simulados).
 
 ## Funciones
+
+**La estructura**: abajo, 4 lugares — **Hoy**, **Examen**, **Camino** y **Hábitos** — y el resto en “Más” (Calendario, Metas, Hitos, Ánimo, Enfoque, Ajustes).
+
+**Hoy** (la pantalla con la que abre la app)
+- Arriba, la guía te dice lo que corresponde ahora (según la hora, lo que hiciste y lo de ayer) con una **palabra para el momento** (versículo RVR1960).
+- **Primero, Dios**: un bloque propio, antes que todo. Si la oración fue lo primero que marcaste en el día, lo reconoce (“Fue lo primero hoy”).
+- Después, el día ordenado: **Tu casa**, **Tu cuerpo**, **Tu trabajo**, **Lo demás**. Cada hábito cae solo en su lugar según su nombre y su área (no hay nada que configurar).
+
+**Examen de la noche** (reemplaza al cierre del día): lo que quedó; ¿por qué das gracias? (va a tu diario); ¿dónde viste a Dios hoy?; ¿dónde fallaste? con “Lo entrego” y una palabra de gracia; cómo estuviste y el reloj; lo primero de mañana y una cosa para preparar. La mañana (“Empezá el día con Dios”) muestra primero tu tiempo con Dios.
+
+**Camino**: la guía cristiana inteligente (sin IA: reglas y estadística con tus datos).
+- Hacia dónde vas y en qué etapa estás: Empezando el camino → Formándote → Afirmándote → Fiel en lo poco.
+- Cuatro pilares: **Dios primero** (días en que la oración fue lo primero), **Fidelidad** (días fieles = Dios y tus no negociables hechos), **Volver** (cuánto tardás en volver después de caer) y **Orden** (casa, cuerpo y trabajo).
+- “Lo que veo”: lo que hacés y lo que no, con la evidencia, un paso concreto y una palabra (p. ej. Dios va después de otras cosas, el trabajo va antes que tu casa, caés dos días seguidos, estás creciendo o alejándote, te falta dormir, el día de la semana que más te cuesta).
+- **Tu paso de esta semana**, tu orden de las últimas dos semanas y de esta semana, y el **examen de la semana** en el día de reposo.
+- También adentro: el **Mapa** de tu vida, el **Análisis** (Cómo vas) y los **Números**.
+
+**Día de reposo** (domingo por defecto, se cambia en Ajustes): los hábitos de trabajo y entrenamiento descansan y no cuentan como fallados; Dios, tu casa y los no negociables siguen.
+
+**Hitos de fidelidad** (en lugar de XP, niveles y confeti): 7/21/40/100/365 días fieles, días seguidos, “Primero, Dios”, volver al día siguiente y exámenes.
+
+### El resto de las funciones
 
 **Inicio: el motor del día** (la pantalla con la que abre la app)
 - Decide qué tipo de día es (recuperación, recuperar el ritmo, constancia, ir por más, cierre del día o día completo) cruzando sueño, estrés, energía, ánimo, puntaje de Cómo vas y hábitos caídos, con su enfoque y una frase.

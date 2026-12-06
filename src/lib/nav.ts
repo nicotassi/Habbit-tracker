@@ -2,22 +2,20 @@ import { useStore } from './store';
 
 // Secciones de la app. Las de la barra de abajo (celular) las elige cada persona en "Editar pestañas".
 export const NAV = [
-  { id: 'inicio', ico: '🚀', label: 'Inicio' },
-  { id: 'today', ico: '☀️', label: 'Hoy' },
-  { id: 'coach', ico: '🧭', label: 'Cómo vas' },
-  { id: 'mapa', ico: '🕸️', label: 'Mapa de tu vida' },
-  { id: 'roles', ico: '🎭', label: 'Mis roles' },
+  { id: 'inicio', ico: '☀️', label: 'Hoy' },
+  { id: 'examen', ico: '🌙', label: 'Examen' },
+  { id: 'camino', ico: '🧭', label: 'Camino' },
   { id: 'habits', ico: '🌱', label: 'Hábitos' },
-  { id: 'analytics', ico: '📊', label: 'Análisis' },
-  { id: 'mood', ico: '🫶', label: 'Ánimo' },
   { id: 'calendar', ico: '🗓️', label: 'Calendario' },
-  { id: 'focus', ico: '🍅', label: 'Pomodoro' },
   { id: 'goals', ico: '🚩', label: 'Objetivos' },
-  { id: 'achievements', ico: '🏆', label: 'Logros' },
+  { id: 'achievements', ico: '🏅', label: 'Hitos' },
+  { id: 'mood', ico: '🫶', label: 'Ánimo' },
+  { id: 'focus', ico: '🍅', label: 'Pomodoro' },
   { id: 'ajustes', ico: '⚙️', label: 'Ajustes' },
 ];
 
-export const DEFAULT_TABS = ['inicio', 'today', 'habits', 'analytics', 'mood'];
+/** Las 4 de siempre: Hoy, Examen, Camino, Hábitos (el resto en "Más"). */
+export const DEFAULT_TABS = ['inicio', 'examen', 'camino', 'habits'];
 export const MAX_TABS = 5;
 
 /** Pestañas válidas de la barra de abajo, en el orden elegido. */

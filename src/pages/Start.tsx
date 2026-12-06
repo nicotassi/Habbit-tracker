@@ -1,32 +1,35 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { buildDayPlan, greetingFor, type PlanItem } from '../lib/engine';
-import { light } from '../lib/coach';
 import { prettyDate, todayKey } from '../lib/date';
 import { HabitRow } from '../components/HabitRow';
 import { MoodLogger } from '../components/MoodLogger';
-import { openTimeChooser } from '../components/HabitTimer';
-import { Empty, Ring } from '../components/ui';
+import { Empty } from '../components/ui';
 import { navigate } from '../router';
 import { adaptSuggestions } from '../lib/adapt';
 import { AdaptCard } from '../components/AdaptCard';
-import { noteForToday, ritualDue, ritualStreak } from '../lib/rituals';
-import { RolesSummary } from '../components/RolesCard';
-
-const MODE_ICON = { recover: '🛌', regain: '🛟', steady: '🎯', push: '🚀', complete: '🏆', closing: '🌙' } as const;
+import { ExtrasSection } from '../components/Extras';
+import { noteForToday, ritualDue } from '../lib/rituals';
+import { ORDERS, orderOf, type Order } from '../lib/order';
+import { godDay, godHabitsOf } from '../lib/faith';
+import { buildGuide } from '../lib/guide';
+import { isRestDay } from '../lib/rest';
+import { activeHabits } from '../lib/stats';
+import { Word } from './Camino';
 
 function Reasons({ item }: { item: PlanItem }) {
-  if (!item.reasons.length && !item.minimal) return null;
+  const rs = item.reasons.filter((r) => r.icon !== '🔒');
+  if (!rs.length && !item.minimal) return null;
   return (
     <div className="plan-reasons">
-      {item.reasons.map((r, i) => <span key={i} className={`reason ${r.tone}`}>{r.icon} {r.text}</span>)}
+      {rs.slice(0, 2).map((r, i) => <span key={i} className={`reason ${r.tone}`}>{r.icon} {r.text}</span>)}
       {item.minimal && <span className="reason info">🪶 Versión mínima vale</span>}
     </div>
   );
 }
 
-/* Inicio: el motor del día. Toma tus hábitos de hoy, tus resultados y los consejos del análisis
-   y los convierte en cómo encarar el día: tipo de día, próximo paso, plan priorizado y qué está en juego. */
+/* Hoy: el día ordenado. Primero Dios, después tu casa, tu cuerpo, tu trabajo y lo demás.
+   Arriba, la guía te dice lo que corresponde ahora y una palabra para el momento. */
 export function Start() {
   const data = useStore();
   const [minute, setMinute] = useState(0);
@@ -36,152 +39,143 @@ export function Start() {
   }, []);
   const today = todayKey();
   const plan = useMemo(() => buildDayPlan(data, today), [data, today, minute]); // eslint-disable-line
+  const guide = useMemo(() => buildGuide(data, today), [data, today, minute]); // eslint-disable-line
   const name = data.settings.name;
   const adapt = useMemo(() => adaptSuggestions(data, today)[0], [data, today]);
   const due = ritualDue(data);
   const ritual = data.rituals?.[today];
-  const focusItem = ritual?.morning?.focusId ? plan.items.find((i) => i.habit.id === ritual.morning!.focusId) : undefined;
   const lastNight = noteForToday(data, today);
+  const rest = isRestDay(today);
+  const gods = godHabitsOf(data);
+  const g = godDay(data, today, gods);
 
-  if (!data.habits.some((h) => !h.archived)) {
+  if (!activeHabits(data).length) {
     return (
       <div>
         <div className="page-head"><div><div className="eyebrow">{prettyDate(today)}</div><h1 className="title">{greetingFor()}{name ? <>, <em>{name}</em></> : ''}.</h1></div></div>
-        <div className="card"><Empty emoji="🚀" title="Tu motor arranca con tus hábitos"><p>Creá tus hábitos y acá vas a ver todos los días cómo encarar la jornada: qué hacer primero, por qué y qué está en juego.</p><button className="btn primary" onClick={() => navigate('habits')}>Crear hábitos</button></Empty></div>
+        <div className="card"><Empty emoji="✝" title="Empezá por lo primero"><p>Creá tu primer hábito: tu tiempo con Dios. Después, lo de tu casa, tu cuerpo y tu trabajo. La app ordena tu día en ese orden.</p><button className="btn primary" onClick={() => navigate('habits')}>Crear hábitos</button></Empty></div>
       </div>
     );
   }
 
-  const pending = plan.items.filter((i) => !i.done);
-  const done = plan.items.filter((i) => i.done);
+  const byOrder = (o: Order) => plan.items.filter((i) => orderOf(i.habit) === o).sort((a, b) => Number(a.done) - Number(b.done));
+  const godItems = byOrder('dios');
+  const godDone = godItems.length > 0 && godItems.every((i) => i.done);
   const pct = plan.progress.total ? plan.progress.done / plan.progress.total : 0;
 
   return (
-    <div className="start">
+    <div className="start hoy">
       <div className="today-head">
         <div className="grow" style={{ minWidth: 0 }}>
-          <div className="eyebrow">{prettyDate(today)}</div>
+          <div className="eyebrow">{prettyDate(today)}{rest ? ' · día de reposo' : ''}</div>
           <h1 className="title today-title">{greetingFor()}{name ? <>, <em>{name}</em></> : ''}.</h1>
         </div>
+        <button className="btn ghost sm" onClick={() => navigate('today')} title="Cargar otro día">Otro día ›</button>
       </div>
 
-      {/* rituales de 30 segundos */}
+      {/* la guía: lo que corresponde ahora + una palabra */}
+      <section className={`hoy-hero ${guide.today.tone}`}>
+        <div className="hh-kicker">{guide.today.title}</div>
+        <div className="hh-text">{guide.today.text}</div>
+        <Word text={guide.today.verse.text} refText={guide.today.verse.ref} />
+        <div className="hh-foot">
+          <span>{plan.progress.done} de {plan.progress.total} hechos</span>
+          <span className="hh-bar"><span style={{ width: `${Math.round(pct * 100)}%` }} /></span>
+          <button className="linkbtn" onClick={() => navigate('camino')}>Tu camino ›</button>
+        </div>
+      </section>
+
       {due && (
-        <button className={`ritual-cta ${due}`} onClick={() => navigate(`ritual/${due}`)}>
-          <span className="rc-ico" aria-hidden="true">{due === 'morning' ? '☀️' : '🌙'}</span>
+        <button className={`ritual-cta ${due}`} onClick={() => navigate(due === 'evening' ? 'examen' : 'ritual/morning')}>
+          <span className="rc-ico" aria-hidden="true">{due === 'morning' ? '☀' : '☾'}</span>
           <span className="grow" style={{ minWidth: 0 }}>
-            <b>{due === 'morning' ? 'Arrancá tu día' : 'Cerrá tu día'}</b>
-            <span className="small">{due === 'morning' ? 'Cómo amaneciste, tu plan y tu foco' : 'Lo que quedó, cómo estuviste y cómo viene mañana'} · 30 s{ritualStreak(data, due) > 1 ? ` · 🔥 ${ritualStreak(data, due)} días seguidos` : ''}</span>
+            <b>{due === 'morning' ? 'Empezá el día con Dios' : 'Tu examen de la noche'}</b>
+            <span className="small">{due === 'morning' ? 'Cómo amaneciste, lo primero y tu foco · 1 min' : 'Gracias, dónde estuvo Dios, lo que falló y mañana · 2 min'}</span>
           </span>
           <span className="rc-go">Empezar ›</span>
         </button>
       )}
 
-      {/* tipo de día */}
-      <section className={`mode-card ${plan.mode}`}>
-        <div className="mode-top">
-          <span className="mode-ico" aria-hidden="true">{MODE_ICON[plan.mode]}</span>
-          <div className="grow" style={{ minWidth: 0 }}>
-            <div className="mode-kicker">Cómo encarar tu día</div>
-            <h2 className="mode-title">{plan.title}</h2>
+      {lastNight && !ritual?.morning && <div className="card soft small">📝 Anoche te anotaste: <b>{lastNight}</b></div>}
+
+      {/* primero, Dios */}
+      <section className={`dios-block ${godDone ? 'done' : ''}`}>
+        <div className="db-head">
+          <div>
+            <div className="db-kicker">Primero</div>
+            <h2 className="db-title">Dios</h2>
           </div>
-          <Ring value={pct} size={54} stroke={5} color="currentColor" track="color-mix(in srgb, currentColor 18%, transparent)">
-            <b className="small">{plan.progress.done}/{plan.progress.total}</b>
-          </Ring>
+          <div className="db-state">
+            {!gods.length ? null : g.first ? '✓ Fue lo primero hoy' : godDone ? '✓ Hecho' : g.scheduled ? 'Antes que todo lo demás' : ''}
+          </div>
         </div>
-        <p className="mode-sub">{plan.subtitle}</p>
-        <div className="mode-chips">
-          {plan.progress.nnTotal > 0 && <span className="mode-chip">🔒 {plan.progress.nnDone}/{plan.progress.nnTotal} no negociables</span>}
-          {plan.score !== undefined && <button className={`mode-chip ${light(plan.score)}`} onClick={() => navigate('coach')}>🧭 {Math.round(plan.score)} puntos</button>}
-        </div>
-        {(focusItem || ritual?.morning?.intention || (lastNight && !ritual?.morning)) && (
-          <div className="mode-focus">
-            {focusItem && <div>🎯 Tu foco: <b>{focusItem.habit.emoji} {focusItem.habit.name}</b>{focusItem.done ? ' ✓' : ''}</div>}
-            {ritual?.morning?.intention && <div>✍️ {ritual.morning.intention}</div>}
-            {lastNight && !ritual?.morning && <div>📝 Anoche te anotaste: {lastNight}</div>}
+        {godItems.length ? (
+          <div className="habit-list">{godItems.map((it) => <div key={it.habit.id}><HabitRow habit={it.habit} date={today} /></div>)}</div>
+        ) : gods.length ? (
+          <p className="small" style={{ margin: 0 }}>Hoy no tenés nada de Dios programado. Igual podés empezar el día con Él.</p>
+        ) : (
+          <div className="col" style={{ gap: 8 }}>
+            <p className="small" style={{ margin: 0 }}>Todavía no tenés un hábito de tiempo con Dios. Es el que ordena todo lo demás.</p>
+            <button className="btn sm primary" style={{ alignSelf: 'flex-start' }} onClick={() => navigate('habits')}>Crear “Lectura y oración”</button>
           </div>
         )}
-        <p className="mode-quote">“{plan.quote[0]}” <span>— {plan.quote[1]}</span></p>
+        {godDone && !g.first && gods.length > 0 && <p className="tiny db-note">Mañana, que sea lo primero: antes del celular y de todo lo demás.</p>}
       </section>
 
-      {/* próximo paso */}
-      {plan.next && (
-        <section className="next-step">
-          <div className="ns-kicker">👉 Tu próximo paso</div>
-          <HabitRow habit={plan.next.habit} date={today} />
-          <Reasons item={plan.next} />
-          {plan.next.habit.trackTime && (
-            <button className="btn primary ns-go" onClick={() => openTimeChooser(plan.next!.habit.id)}>▶ Empezar ahora</button>
-          )}
-        </section>
-      )}
-
-      {/* chequeo de cómo arrancás */}
-      {plan.needsCheckIn && due !== 'morning' && (
-        <section className="card checkin">
-          <div className="card-head" style={{ marginBottom: 8 }}><h3 className="h3">¿Cómo arrancás hoy?</h3><span className="sub">Así ajusto tu plan</span></div>
-          <MoodLogger date={today} compact />
-        </section>
+      {rest && (
+        <div className="rest-banner">
+          <b>Día de reposo.</b> Lo de trabajo y entrenamiento descansa hoy. Dios, tu casa y descansar de verdad.
+          <button className="linkbtn" onClick={() => navigate('camino')}>Examen de la semana ›</button>
+        </div>
       )}
 
       <div className="start-grid">
-        {/* plan priorizado */}
-        <section className="col" style={{ gap: 8, minWidth: 0 }}>
-          <div className="row between" style={{ flexWrap: 'nowrap' }}>
-            <h2 className="h2 section-title">Tu plan de hoy</h2>
-            <button className="btn ghost sm" onClick={() => navigate('today')}>Ver Hoy ›</button>
-          </div>
-          {pending.length === 0 ? (
-            <div className="card soft"><p className="small" style={{ margin: 0 }}>🏆 Todo hecho. Si querés sumar algo, elegí un hábito y hacé un extra.</p></div>
-          ) : (
-            <ol className="plan-list">
-              {pending.map((it, n) => (
-                <li key={it.habit.id} className={`plan-item tier-${it.tier}`}>
-                  <span className="plan-n">{n + 1}</span>
-                  <div className="grow" style={{ minWidth: 0 }}>
-                    <HabitRow habit={it.habit} date={today} />
-                    <Reasons item={it} />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-          {done.length > 0 && (
-            <details className="not-today">
-              <summary className="muted small">✓ Hechos hoy ({done.length})</summary>
-              <div className="habit-list" style={{ marginTop: 8 }}>{done.map((it) => <HabitRow key={it.habit.id} habit={it.habit} date={today} />)}</div>
-            </details>
-          )}
+        <section className="col" style={{ gap: 14, minWidth: 0 }}>
+          {ORDERS.filter((o) => o.key !== 'dios').map((o) => {
+            const items = byOrder(o.key);
+            if (!items.length) return null;
+            const done = items.filter((i) => i.done).length;
+            return (
+              <div key={o.key} className={`order-sec ${o.key}`}>
+                <div className="order-head">
+                  <span className="oh-ico" aria-hidden="true">{o.icon}</span>
+                  <span className="oh-title">{o.label}</span>
+                  <span className="oh-hint">{o.hint}</span>
+                  <span className="oh-count">{done}/{items.length}</span>
+                </div>
+                <div className="habit-list">
+                  {items.map((it) => (
+                    <div key={it.habit.id}>
+                      <HabitRow habit={it.habit} date={today} />
+                      {!it.done && <Reasons item={it} />}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          <ExtrasSection date={today} habits={activeHabits(data)} />
         </section>
 
         <div className="col" style={{ gap: 12, minWidth: 0 }}>
+          <button className="card camino-mini" onClick={() => navigate('camino')}>
+            <div className="eyebrow">Tu camino</div>
+            <div className="cm-stage">{guide.stage.name}</div>
+            <div className="cm-pillars">
+              {guide.pillars.map((p) => (
+                <div key={p.key}><span className="tiny muted">{p.label}</span><b className="small">{p.display}</b></div>
+              ))}
+            </div>
+            {guide.step?.step && <div className="small cm-step">→ {guide.step.step}</div>}
+          </button>
+          {plan.needsCheckIn && due !== 'morning' && (
+            <section className="card checkin">
+              <div className="card-head" style={{ marginBottom: 8 }}><h3 className="h3">¿Cómo arrancás hoy?</h3><span className="sub">Así ajusto tu día</span></div>
+              <MoodLogger date={today} compact />
+            </section>
+          )}
           {adapt && <AdaptCard s={adapt} />}
-          <RolesSummary />
-          {ritual?.evening && <div className="card soft small">🌙 Día cerrado{ritual.evening.win ? ` · Lo mejor: ${ritual.evening.win}` : ''}</div>}
-          {plan.stakes.length > 0 && (
-            <section className="card">
-              <div className="card-head" style={{ marginBottom: 8 }}><h3 className="h3">🎲 Lo que está en juego hoy</h3></div>
-              <div className="col" style={{ gap: 8 }}>
-                {plan.stakes.map((s, i) => <div key={i} className={`coach-note ${s.tone}`}><span className="cn-ico">{s.icon}</span><div className="small">{s.text}</div></div>)}
-              </div>
-            </section>
-          )}
-          {plan.why.length > 0 && (
-            <section className="card">
-              <div className="card-head" style={{ marginBottom: 8 }}><h3 className="h3">💡 Por qué te conviene</h3><span className="sub">según tus datos</span></div>
-              <div className="col" style={{ gap: 8 }}>
-                {plan.why.map((s, i) => <div key={i} className="coach-note good"><span className="cn-ico">{s.icon}</span><div><div className="small">{s.text}</div>{s.evidence && <div className="tiny muted">{s.evidence}</div>}</div></div>)}
-              </div>
-            </section>
-          )}
-          {plan.tips.length > 0 && (
-            <section className="card">
-              <div className="card-head" style={{ marginBottom: 8 }}><h3 className="h3">🧭 Consejos de hoy</h3><button className="btn ghost sm" onClick={() => navigate('coach')}>Cómo vas ›</button></div>
-              <div className="col" style={{ gap: 8 }}>
-                {plan.tips.map((s, i) => <div key={i} className={`coach-note ${s.tone}`}><span className="cn-ico">{s.icon}</span><div className="small">{s.text}</div></div>)}
-              </div>
-            </section>
-          )}
+          {ritual?.evening && <div className="card soft small">☾ Examen hecho{ritual.evening.sawGod ? ` · Viste a Dios en: ${ritual.evening.sawGod}` : ritual.evening.win ? ` · ${ritual.evening.win}` : ''}</div>}
         </div>
       </div>
     </div>

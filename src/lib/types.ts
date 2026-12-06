@@ -175,12 +175,26 @@ export interface Settings {
   pushActive: boolean;
   /** pestañas de la barra de abajo, en orden (el resto va en "Más") */
   navTabs?: string[];
+  /** versión de la organización de la app (2 = Hoy · Examen · Camino · Hábitos) */
+  navV?: number;
+  /** día de reposo (0 = domingo … 6 = sábado; null = sin día de reposo) y desde cuándo vale */
+  restDay?: number | null;
+  restFrom?: string;
 }
 
 /** Arranque y cierre del día (rituales de 30 segundos). */
 export interface RitualDay {
   morning?: { at: number; intention?: string; focusId?: string };
-  evening?: { at: number; win?: string; tomorrow?: string };
+  evening?: {
+    at: number;
+    win?: string;
+    tomorrow?: string;
+    /** examen: por qué doy gracias, dónde vi a Dios, dónde fallé y si lo entregué */
+    thanks?: string[];
+    sawGod?: string;
+    fell?: string;
+    surrendered?: boolean;
+  };
 }
 
 /** Sugerencias de ajuste de metas que ya se respondieron (para no insistir). */

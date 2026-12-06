@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStart: 1,
   accent: '#c8643b',
   notifications: false,
-  confetti: true,
+  confetti: false,
   sound: true,
   pomoWork: 25,
   pomoShort: 5,

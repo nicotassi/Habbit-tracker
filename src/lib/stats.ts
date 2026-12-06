@@ -1,5 +1,6 @@
 import type { AppData, Entry, Habit, Logs, MoodEntry } from './types';
 import { addDays, diffDays, fromKey, range, todayKey, weekStartOf } from './date';
+import { restsOn } from './rest';
 
 export function entryOf(logs: Logs, date: string, habitId: string): Entry | undefined {
   return logs[date]?.[habitId];
@@ -8,12 +9,14 @@ export function entryOf(logs: Logs, date: string, habitId: string): Entry | unde
 /** ¿Corresponde hacer el hábito ese día? (perWeek: cualquier día es válido) */
 export function isScheduled(h: Habit, date: string): boolean {
   if (date < h.createdAt) return false;
+  if (restsOn(h.id, date)) return false; // día de reposo
   if (h.frequency.type === 'weekdays') return h.frequency.days.includes(fromKey(date).getDay());
   return true;
 }
 
 /** Igual que isScheduled pero ignora la fecha de creación: sirve para cargar días anteriores. */
 export function matchesDay(h: Habit, date: string): boolean {
+  if (restsOn(h.id, date)) return false;
   if (h.frequency.type === 'weekdays') return h.frequency.days.includes(fromKey(date).getDay());
   return true;
 }

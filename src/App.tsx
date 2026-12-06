@@ -1,10 +1,15 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useStore, getData } from './lib/store';
 import { navigate, useRoute } from './router';
-import { activeHabits, entryOf, isDone, isScheduled, levelOf, levelTitle, xpOf, nonNegotiableDay } from './lib/stats';
-import { evaluateAchievements, ACHIEVEMENTS } from './lib/achievements';
+import { activeHabits, entryOf, isDone, isScheduled, nonNegotiableDay } from './lib/stats';
+import { evaluateHitos, HITOS } from './lib/hitos';
+import { setRestPlan } from './lib/rest';
+import { restingHabits } from './lib/order';
+import { faithSummary } from './lib/faith';
+import { NavIcon } from './components/NavIcon';
+import { Camino } from './pages/Camino';
 import { todayKey } from './lib/date';
-import { Bar, BrandMark, chime, confetti, Dialogs, toast, Toasts } from './components/ui';
+import { Bar, BrandMark, chime, Dialogs, toast, Toasts } from './components/ui';
 import { checkTimer, PHASE_LABEL, phaseMinutes, secondsLeft, setFinishListener, useTimer } from './lib/timer';
 import { useNow } from './pages/Focus';
 import { Login } from './pages/Login';
@@ -53,6 +58,13 @@ export default function Root() {
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, [theme, accent]);
+  // la luz sigue el día: amanecer, día y noche
+  useEffect(() => {
+    const set = () => { const h = new Date().getHours(); document.documentElement.dataset.daypart = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 19 ? 'day' : 'night'; };
+    set();
+    const i = setInterval(set, 5 * 60 * 1000);
+    return () => clearInterval(i);
+  }, []);
   // tamaño del texto: escala el contenido de las pantallas (las barras fijas quedan igual)
   const fontScale = useStore((s) => s.settings.fontScale ?? 1);
   useEffect(() => { document.documentElement.style.setProperty('--ui-zoom', String(fontScale)); }, [fontScale]);
@@ -108,6 +120,16 @@ function App() {
   const [more, setMore] = useState(false);
   const [editTabs, setEditTabs] = useState(false);
   const MOBILE = useTabs();
+  // día de reposo: se arma antes de dibujar las pantallas (las estadísticas lo leen)
+  useMemo(() => {
+    const s = data.settings;
+    setRestPlan(s.restDay === null || s.restDay === undefined ? null : { day: s.restDay, from: s.restFrom ?? todayKey(), ids: restingHabits(data) });
+  }, [data.habits, data.settings.restDay, data.settings.restFrom]); // eslint-disable-line
+  // nueva organización (Hoy · Examen · Camino · Hábitos): se aplica una sola vez
+  useEffect(() => {
+    if (data.settings.navV === 2) return;
+    data.setSettings({ navV: 2, navTabs: undefined, confetti: false, restDay: data.settings.restDay === undefined ? 0 : data.settings.restDay, restFrom: data.settings.restFrom ?? todayKey() });
+  }, [data.settings.navV]); // eslint-disable-line
 
   // Pomodoro: revisa el temporizador en cualquier pestaña y avisa al terminar cada fase
   useEffect(() => {
@@ -118,7 +140,6 @@ function App() {
       const msg = finished === 'work' ? `🍅 Pomodoro terminado (${minutes} min). Ahora: ${PHASE_LABEL[next].toLowerCase()}.`
         : finished === 'free' ? `Terminaste ${minutes} min de foco.` : '☕ Fin del descanso. ¡A enfocarse!';
       toast(msg);
-      if (finished === 'work' && s.confetti) confetti(window.innerWidth / 2, window.innerHeight / 3, 90);
       if ('Notification' in window && Notification.permission === 'granted') {
         try { new Notification('Ritmo', { body: msg, icon: './icon.svg' }); } catch { /* algunos navegadores solo permiten notificar desde el service worker */ }
       }
@@ -131,25 +152,22 @@ function App() {
   }, []);
 
 
-  // Logros
+  // Hitos de fidelidad (sobrios: una línea, sin confeti)
   useEffect(() => {
     const t = setTimeout(() => {
       const d = getData();
-      const now = evaluateAchievements(d);
-      const fresh = now.filter((id) => !d.unlocked[id]);
+      const { reached } = evaluateHitos(d);
+      const fresh = reached.filter((id) => !d.unlocked[id]);
       if (!fresh.length) return;
-      const firstRun = Object.keys(d.unlocked).length === 0 && fresh.length > 3;
+      const firstRun = !Object.keys(d.unlocked).some((k) => k.startsWith('h-'));
       data.unlock(fresh);
-      if (!firstRun) {
-        fresh.slice(0, 3).forEach((id, i) => {
-          const a = ACHIEVEMENTS.find((x) => x.id === id)!;
-          setTimeout(() => toast(`Logro desbloqueado: ${a.title}`, a.emoji), i * 700);
-        });
-        if (d.settings.confetti) confetti(window.innerWidth / 2, 80, 120);
-      }
-    }, 400);
+      if (!firstRun) fresh.slice(0, 2).forEach((id, i) => {
+        const h = HITOS.find((x) => x.id === id)!;
+        setTimeout(() => toast(`Hito: ${h.title}`, '✓'), i * 900);
+      });
+    }, 600);
     return () => clearTimeout(t);
-  }, [data.logs, data.moods, data.habits, data.focus, data.reviews, data.goals]); // eslint-disable-line
+  }, [data.logs, data.habits, data.rituals]); // eslint-disable-line
 
   // Recordatorios
   useEffect(() => {
@@ -198,18 +216,7 @@ function App() {
     return () => window.removeEventListener('keydown', k);
   }, []);
 
-  const xp = xpOf(data);
-  const lv = levelOf(xp);
-  // aviso al subir de nivel (no al cargar la app ni al cambiar de cuenta)
-  const prevLevel = useRef<number | null>(null);
-  useEffect(() => {
-    const prev = prevLevel.current;
-    prevLevel.current = lv.level;
-    if (prev !== null && lv.level === prev + 1) {
-      setTimeout(() => toast(`¡Subiste a nivel ${lv.level}: ${levelTitle(lv.level)}!`, '⭐'), 600);
-      if (getData().settings.confetti) setTimeout(() => confetti(window.innerWidth / 2, 120, 160), 600);
-    }
-  }, [lv.level]);
+  const fid = useMemo(() => faithSummary(data, todayKey(), 40), [data.logs, data.habits]); // eslint-disable-line
 
   const content = (() => {
     switch (page) {
@@ -225,13 +232,15 @@ function App() {
       case 'coach': return <Coach />;
       case 'roles': return <Roles />;
       case 'mapa': return <LifeMap />;
+      case 'camino': return <Camino tab={route[1]} />;
+      case 'examen': return <Ritual part="evening" />;
       case 'dia': return <Day />;
       case 'today': return <Today />;
       case 'ritual': return <Ritual part={route[1] === 'evening' ? 'evening' : 'morning'} />;
       default: return <Start />;
     }
   })();
-  const active = page === 'habit' ? 'habits' : page === 'ritual' ? 'inicio' : page;
+  const active = page === 'habit' ? 'habits' : page === 'ritual' || page === 'today' || page === 'dia' ? 'inicio' : ['coach', 'analytics', 'mapa', 'roles'].includes(page) ? 'camino' : page;
   const go = (id: string) => { setMore(false); navigate(id); };
 
   return (
@@ -249,18 +258,17 @@ function App() {
         </button>
         {NAV.map((n, i) => (
           <Fragment key={n.id}>
-            {i === 7 && <div className="nav-section">Crecimiento</div>}
-            {i === 10 && <div className="nav-section">Sistema</div>}
+            {i === 4 && <div className="nav-section">Más</div>}
             <button className={`nav-item ${active === n.id ? 'active' : ''}`} onClick={() => navigate(n.id)}>
-              <span className="ico">{n.ico}</span>{n.label}
+              <span className="ico"><NavIcon id={n.id} fallback={n.ico} /></span>{n.label}
             </button>
           </Fragment>
         ))}
         <div className="sidebar-foot">
           <button className="btn primary" style={{ width: '100%', marginBottom: 12 }} onClick={() => setNewHabit(true)}>+ Nuevo hábito</button>
-          <div className="level-card" onClick={() => navigate('achievements')} style={{ cursor: 'pointer' }}>
-            <div className="lv"><span>Nivel {lv.level} · {levelTitle(lv.level)}</span><b>{xp}</b></div>
-            <div style={{ marginTop: 8 }}><Bar value={lv.progress} /></div>
+          <div className="level-card" onClick={() => navigate('camino')} style={{ cursor: 'pointer' }}>
+            <div className="lv"><span>Fidelidad · últimos 40 días</span><b>{fid.days ? `${fid.faithful}/${fid.days}` : '–'}</b></div>
+            <div style={{ marginTop: 8 }}><Bar value={fid.fidelity ?? 0} /></div>
           </div>
         </div>
       </aside>
@@ -284,10 +292,10 @@ function App() {
       <nav className="mobile-nav">
         {MOBILE.map((id) => NAV.find((n) => n.id === id)!).map((n) => (
           <button key={n.id} className={active === n.id && !more ? 'active' : ''} onClick={() => go(n.id)}>
-            <span className="ico">{n.ico}</span><span className="lbl">{n.label}</span>
+            <span className="ico"><NavIcon id={n.id} fallback={n.ico} /></span><span className="lbl">{n.label}</span>
           </button>
         ))}
-        <button className={more || (!MOBILE.includes(active)) ? 'active' : ''} onClick={() => setMore((m) => !m)}><span className="ico">☰</span>Más</button>
+        <button className={more || (!MOBILE.includes(active)) ? 'active' : ''} onClick={() => setMore((m) => !m)}><span className="ico"><NavIcon id="mas" /></span><span className="lbl">Más</span></button>
       </nav>
 
       {more && (
