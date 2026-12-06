@@ -10,7 +10,7 @@ import { addDays, range, todayKey } from './date';
 
 export type MetricKey =
   | 'habits' | 'mood' | 'moodStress' | 'energy' | 'sleep' | 'deepSleep' | 'sleepScore'
-  | 'steps' | 'restingHr' | 'watchStress' | 'bodyBattery' | 'hrv' | 'focus';
+  | 'steps' | 'restingHr' | 'watchStress' | 'bodyBattery' | 'hrv' | 'focus' | 'fatigue' | 'trainingLoad';
 
 interface MetricMeta {
   label: string;
@@ -44,6 +44,8 @@ export const METRICS: Record<MetricKey, MetricMeta> = {
   watchStress: { label: 'estrés (reloj)', higherIsBetter: false, minDiff: 8, fmt: int },
   bodyBattery: { fem: true, label: 'energía del reloj', higherIsBetter: true, minDiff: 8, fmt: int },
   hrv: { fem: true, label: 'VFC', higherIsBetter: true, minDiff: 5, fmt: (v) => `${int(v)} ms` },
+  fatigue: { label: 'nivel de cansancio', higherIsBetter: false, minDiff: 5, fmt: int },
+  trainingLoad: { fem: true, label: 'carga de esfuerzo', higherIsBetter: true, minDiff: 10, fmt: int },
   focus: { plural: true, label: 'minutos de foco', higherIsBetter: true, minDiff: 20, fmt: (v) => `${int(v)} min` },
 };
 
@@ -66,6 +68,8 @@ export function metricValue(data: AppData, key: MetricKey, d: string): number | 
     case 'watchStress': return w?.stress;
     case 'bodyBattery': return w?.bodyBattery;
     case 'hrv': return w?.hrv;
+    case 'fatigue': return w?.fatigue;
+    case 'trainingLoad': return w?.trainingLoad;
     case 'focus': {
       const mins = data.focus.filter((f) => f.date === d).reduce((s, f) => s + f.minutes, 0);
       return mins || undefined;
@@ -170,10 +174,10 @@ function pick<T>(opts: T[], seed: string): T {
 
 const ICON: Partial<Record<MetricKey, string>> = {
   mood: '🙂', moodStress: '🌪', energy: '⚡', sleep: '😴', deepSleep: '🌌', sleepScore: '🌙', steps: '👟',
-  restingHr: '❤️', watchStress: '🌪', bodyBattery: '🔋', hrv: '📈', focus: '⏱️', habits: '🔁',
+  restingHr: '❤️', watchStress: '🌪', bodyBattery: '🔋', hrv: '📈', fatigue: '🥱', trainingLoad: '🏋️', focus: '⏱️', habits: '🔁',
 };
 
-const DAILY_KEYS: MetricKey[] = ['sleep', 'sleepScore', 'deepSleep', 'watchStress', 'bodyBattery', 'restingHr', 'hrv', 'steps', 'mood', 'energy', 'moodStress'];
+const DAILY_KEYS: MetricKey[] = ['sleep', 'sleepScore', 'deepSleep', 'watchStress', 'bodyBattery', 'fatigue', 'restingHr', 'hrv', 'steps', 'mood', 'energy', 'moodStress'];
 
 /** El último día con datos de reloj o ánimo (hoy o hasta 2 días atrás). */
 function latestDay(data: AppData, today: string): string | null {
@@ -223,7 +227,7 @@ function slope(points: { x: number; y: number }[]): number {
   return n > 1 && den ? num / den : 0;
 }
 
-const TREND_KEYS: MetricKey[] = ['habits', 'sleep', 'sleepScore', 'steps', 'watchStress', 'restingHr', 'bodyBattery', 'mood', 'energy', 'moodStress', 'hrv'];
+const TREND_KEYS: MetricKey[] = ['habits', 'sleep', 'sleepScore', 'steps', 'watchStress', 'restingHr', 'bodyBattery', 'fatigue', 'mood', 'energy', 'moodStress', 'hrv'];
 
 /** Tendencias de las últimas 2 semanas. */
 export function trends(data: AppData, today = todayKey()): Note[] {
@@ -254,7 +258,7 @@ export function trends(data: AppData, today = todayKey()): Note[] {
 export interface Pattern extends Note { habit: Habit; metric: MetricKey; lag: 0 | 1; effect: number }
 
 const SAME_DAY: MetricKey[] = ['mood', 'energy', 'moodStress', 'watchStress', 'steps', 'bodyBattery'];
-const NEXT_DAY: MetricKey[] = ['sleep', 'sleepScore', 'deepSleep', 'restingHr', 'hrv', 'mood', 'energy', 'bodyBattery'];
+const NEXT_DAY: MetricKey[] = ['sleep', 'sleepScore', 'deepSleep', 'restingHr', 'hrv', 'mood', 'energy', 'bodyBattery', 'fatigue'];
 
 /**
  * Compara los días en que hiciste cada hábito con los que no.

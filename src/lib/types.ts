@@ -105,6 +105,14 @@ export interface WatchMetrics {
   vo2max?: number;
   weightKg?: number;
   km?: number;
+  /** calorías de actividad (sin las de reposo) */
+  activeCalories?: number;
+  /** carga de esfuerzo / de entrenamiento del día */
+  trainingLoad?: number;
+  /** nivel de entrenamiento / estado de forma */
+  trainingLevel?: number;
+  /** nivel de cansancio / fatiga */
+  fatigue?: number;
 }
 
 export interface FocusSession {

@@ -150,7 +150,7 @@ export function WatchSummary({ date }: { date: string }) {
   const m = useStore((s) => s.watch[date]);
   const [open, setOpen] = useState(false);
   const fmt = (k: keyof WatchMetrics, v: number) =>
-    k === 'sleepHours' || k === 'deepSleepHours' ? `${Math.floor(v)} h ${String(Math.round((v % 1) * 60)).padStart(2, '0')}` : k === 'steps' || k === 'calories' ? v.toLocaleString('es') : String(v);
+    k === 'sleepHours' || k === 'deepSleepHours' ? `${Math.floor(v)} h ${String(Math.round((v % 1) * 60)).padStart(2, '0')}` : k === 'steps' || k === 'calories' || k === 'activeCalories' ? v.toLocaleString('es') : String(v);
   return (
     <div className="watch-summary">
       {m ? (
@@ -168,7 +168,7 @@ export function WatchSummary({ date }: { date: string }) {
   );
 }
 
-const LOWER_IS_BETTER: (keyof WatchMetrics)[] = ['stress', 'restingHr'];
+const LOWER_IS_BETTER: (keyof WatchMetrics)[] = ['stress', 'restingHr', 'fatigue'];
 
 /** Tendencia de un dato del reloj y qué hábitos lo mueven. */
 export function WatchCard({ days }: { days: string[] }) {

@@ -8,8 +8,12 @@ export const WATCH_FIELDS: { key: keyof WatchMetrics; label: string; unit: strin
   { key: 'restingHr', label: 'FC en reposo', unit: 'ppm', icon: '❤️' },
   { key: 'hrv', label: 'VFC (HRV)', unit: 'ms', icon: '📈' },
   { key: 'stress', label: 'Estrés', unit: '/100', icon: '🌪' },
-  { key: 'bodyBattery', label: 'Energía (Body Battery)', unit: '/100', icon: '🔋' },
-  { key: 'calories', label: 'Calorías', unit: 'kcal', icon: '🔥' },
+  { key: 'bodyBattery', label: 'Energía (Body Battery / HybridCharge)', unit: '/100', icon: '🔋' },
+  { key: 'calories', label: 'Calorías totales', unit: 'kcal', icon: '🔥' },
+  { key: 'activeCalories', label: 'Calorías de actividad', unit: 'kcal', icon: '🏃' },
+  { key: 'trainingLoad', label: 'Carga de esfuerzo', unit: '', icon: '🏋️' },
+  { key: 'fatigue', label: 'Nivel de cansancio', unit: '', icon: '🥱' },
+  { key: 'trainingLevel', label: 'Nivel de entrenamiento', unit: '', icon: '📶' },
   { key: 'spo2', label: 'Oxígeno en sangre', unit: '%', icon: '🫁' },
   { key: 'vo2max', label: 'VO₂ máx', unit: '', icon: '🫀' },
   { key: 'weightKg', label: 'Peso', unit: 'kg', step: 0.1, icon: '⚖️' },
@@ -48,7 +52,10 @@ type Lines = string[];
  * Busca la etiqueta y toma el valor en el mismo renglón (después de la etiqueta)
  * o en los renglones siguientes. Las apps de reloj suelen poner el nombre arriba y el número abajo.
  */
-function near<T>(lines: Lines, label: RegExp, read: (s: string) => T | undefined, ahead = 3): T | undefined {
+/** Un renglón que es solo texto (otra etiqueta, como "NIVEL DE CANSANCIO"): el valor buscado no está más abajo. */
+const isLabelLine = (l: string) => /^[^\d]*[a-z]{3,}[^\d]*$/.test(l) && l.replace(/[^a-z]/g, '').length >= 8;
+
+function near<T>(lines: Lines, label: RegExp, read: (s: string) => T | undefined, ahead = 3, stopAtLabel = false): T | undefined {
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(label);
     if (!m) continue;
@@ -56,6 +63,7 @@ function near<T>(lines: Lines, label: RegExp, read: (s: string) => T | undefined
     const v = read(rest);
     if (v !== undefined) return v;
     for (let j = 1; j <= ahead && i + j < lines.length; j++) {
+      if (stopAtLabel && isLabelLine(lines[i + j])) break;
       const w = read(lines[i + j]);
       if (w !== undefined) return w;
     }
@@ -86,13 +94,24 @@ export function parseWatchText(raw: string): WatchMetrics {
 
   m.sleepScore = near(lines, /puntuacion de(?:l)? sueno|puntaje de(?:l)? sueno|sleep score|calidad del sueno|indice de sueno/, intIn(1, 100));
   m.steps = near(lines, /\bpasos\b|\bsteps\b/, intIn(10, 199999)) ?? numbers(all.match(/([\d.,]+)\s*(?:pasos|steps)/)?.[1] ?? '')[0]?.value;
+  // FC en reposo: solo con su etiqueta, o un "NN ppm" suelto que sea creíble como reposo (35-85).
+  // Un pulso alto con "calentamiento", "zona", "actual"… es la frecuencia del momento, no la de reposo.
+  const hrLoose = (() => {
+    const mm = all.match(/(\d{2,3})\s*(?:ppm|lpm|bpm)([^\n]*\n?[^\n]*\n?[^\n]*)/);
+    if (!mm || /calentamiento|zona|actual|maxim|quema|aerobic|anaerobic|warm/.test(mm[2])) return undefined;
+    return intIn(35, 85)(mm[1]);
+  })();
   m.restingHr =
-    near(lines, /fc en reposo|frecuencia cardiaca en reposo|resting heart rate|resting hr|\brhr\b/, intIn(30, 130), 1) ??
-    intIn(30, 130)(all.match(/(\d{2,3})\s*(?:ppm|lpm|bpm)/)?.[1] ?? '') ??
-    near(lines, /salud del corazon|frecuencia cardiaca|heart rate/, intIn(30, 130));
+    near(lines, /fc en reposo|frecuencia cardiaca en reposo|resting heart rate|resting hr|\brhr\b/, intIn(30, 130), 1) ?? hrLoose;
   m.hrv = near(lines, /\bvfc\b|\bhrv\b|variabilidad/, intIn(5, 250), 2);
   m.stress = near(lines, /estres|stress/, intIn(1, 100), 2);
-  m.bodyBattery = near(lines, /body battery|bateria corporal|\bbateria\b|\benergia\b/, intIn(1, 100), 2);
+  m.bodyBattery = near(lines, /body battery|bateria corporal|\bbateria\b|\benergia\b|hybrid\s*charge|\brecarga\b/, intIn(1, 100), 2, true);
+  m.trainingLoad = near(lines, /carga de esfuerzo|carga de entrenamiento|carga del dia|training load|exercise load/, intIn(0, 3000), 2, true);
+  m.trainingLevel = near(lines, /nivel de entrenamiento|training level|estado de forma|fitness level/, intIn(0, 300), 2, true);
+  m.fatigue = near(lines, /nivel de cansancio|cansancio|fatiga|fatigue/, intIn(0, 300), 2, true);
+  m.activeCalories = intIn(1, 9999)(
+    all.match(/(\d[\d.,]*)\s*kcal\s*(?:consumo de actividad|de actividad|activas?\b|active)/)?.[1] ?? '') ??
+    near(lines, /calorias activas|calorias de actividad|active calories|consumo de actividad/, intIn(1, 9999), 1);
   // "520/600 CAL" (logrado / meta): se toma lo logrado
   const ratio = all.match(/(\d[\d.,]*)\s*\/\s*[\d.,]+\s*(?:kcal|cal)\b/);
   m.calories = (ratio ? intIn(50, 14999)(ratio[1]) : undefined) ??
@@ -118,13 +137,14 @@ export function parseWatchText(raw: string): WatchMetrics {
     while (k < tokens.length && /^[a-z]+$/.test(tokens[k])) k++;
     const nums = tokens.slice(i, j);
     const labels = tokens.slice(j, k);
-    if (nums.length && nums.length === labels.length) {
-      labels.forEach((l, n) => {
+    // los números del anillo se emparejan con las primeras etiquetas que siguen (después puede venir otro texto)
+    if (nums.length >= 2 && labels.length >= nums.length) {
+      labels.slice(0, nums.length).forEach((l, n) => {
         const v = Number(nums[n]);
         if (v > 100) return;
         if (l === 'sueno' && m.sleepScore === undefined) m.sleepScore = v;
         if (l === 'estres' && m.stress === undefined) m.stress = v;
-        if ((l === 'energia' || l === 'bateria') && m.bodyBattery === undefined) m.bodyBattery = v;
+        if ((l === 'energia' || l === 'bateria' || l === 'hybrid' || l === 'hybridcharge' || l === 'recarga') && m.bodyBattery === undefined) m.bodyBattery = v;
       });
     }
     i = Math.max(i + 1, k);
