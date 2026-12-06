@@ -134,7 +134,7 @@ export function Coach() {
             </div>
           </div>
 
-          {(data.settings.roles?.length ?? 0) > 0 && <div style={{ marginBottom: 16 }}><RolesSummary /></div>}
+          <RolesSummary style={{ marginBottom: 16 }} />
           <div className="grid g4" style={{ marginBottom: 16 }}>
             {AREAS.map((a) => <AreaTile key={a.key} area={a.key} value={r.areas[a.key]} normal={r.normal[a.key]} />)}
           </div>

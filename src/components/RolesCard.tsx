@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../lib/store';
-import { neglectedRoles, rolesReport, rolesSentence, type RoleReport } from '../lib/roles';
+import type { CSSProperties } from 'react';
+import { neglectedRoles, rolesCompare, rolesReport, type RoleReport } from '../lib/roles';
 import { todayKey } from '../lib/date';
 import { navigate } from '../router';
 
@@ -20,15 +21,15 @@ export function RoleSpark({ r }: { r: RoleReport }) {
 }
 
 /** Resumen compacto de roles (Inicio / Cómo vas). */
-export function RolesSummary({ which = 'now' }: { which?: 'now' | 'last' }) {
+export function RolesSummary({ which = 'now', style }: { which?: 'now' | 'last'; style?: CSSProperties }) {
   const data = useStore();
   const today = todayKey();
   const reports = useMemo(() => rolesReport(data, today), [data, today]);
-  if (!reports.length) return null;
+  if (reports.length < 2) return null;
   const alerts = neglectedRoles(reports);
-  const sentence = rolesSentence(reports, which);
+  const sentence = rolesCompare(reports, which);
   return (
-    <button className="card roles-summary" onClick={() => navigate('roles')}>
+    <button className="card roles-summary" style={style} onClick={() => navigate('roles')}>
       <div className="card-head" style={{ marginBottom: 8 }}><div><h3 className="h3">🎭 Tus roles</h3>{sentence && <span className="sub">{sentence}</span>}</div><span className="muted" aria-hidden="true">›</span></div>
       <div className="col" style={{ gap: 6 }}>
         {reports.map((r) => {

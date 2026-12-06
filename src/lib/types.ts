@@ -23,8 +23,6 @@ export interface Habit {
   reminder?: string; // "HH:MM" (anterior: hoy se usa alerts)
   /** Avisos del hábito: antes de su horario, en horarios fijos o cada X tiempo */
   alerts?: HabitAlerts;
-  /** roles a los que suma este hábito (ids de settings.roles) */
-  roles?: string[];
   /** Horario fijo: el mismo todos los días o uno distinto por día de la semana */
   schedule?: HabitSchedule;
   why?: string; // motivación personal
@@ -177,8 +175,6 @@ export interface Settings {
   pushActive: boolean;
   /** pestañas de la barra de abajo, en orden (el resto va en "Más") */
   navTabs?: string[];
-  /** quién querés ser: tus roles (cada hábito suma a uno o más) */
-  roles?: Role[];
 }
 
 /** Arranque y cierre del día (rituales de 30 segundos). */

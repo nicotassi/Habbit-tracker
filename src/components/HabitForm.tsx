@@ -4,7 +4,6 @@ import { useStore } from '../lib/store';
 import { todayKey, WEEKDAYS_LETTER } from '../lib/date';
 import { Modal, Seg, toast } from './ui';
 import { AlertsField } from './AlertsField';
-import { suggestRolesFor } from '../lib/roles';
 
 export const COLORS = ['#c8643b', '#d4574a', '#d08a4a', '#c9a227', '#5aa469', '#3f8f7a', '#4ea3d9', '#5b6ee1', '#8b7fd1', '#b5838d', '#d16ba5', '#5f6b7a'];
 export const EMOJIS = '💧🧘📚🏋️🚶🏃🚴🧗🏊🥗🍎🥦☕🚭🍷📵💤😴🛏️🌅🧠✍️📝🎨🎸🎹🗣️💻📈💰🧹🧺🌱🌿🪴🐶🙏❤️🫶😊🧴🦷💊🌞📖🎧🧩♟️🎯⏰📞👨‍👩‍👧🤝🚰🥤🍫🎮📺🛒🧾✈️'.match(/\p{Extended_Pictographic}(‍\p{Extended_Pictographic})*️?/gu) ?? [];
@@ -42,7 +41,6 @@ const blank = (): Draft => ({
 
 export function HabitForm({ open, onClose, habit, preset }: { open: boolean; onClose: () => void; habit?: Habit | null; preset?: Partial<Habit> }) {
   const { addHabit, updateHabit, changeGoal, habits } = useStore();
-  const roles = useStore((s) => s.settings.roles) ?? [];
   const [d, setD] = useState<Draft>(blank());
   const [showEmoji, setShowEmoji] = useState(false);
   useEffect(() => {
@@ -69,8 +67,6 @@ export function HabitForm({ open, onClose, habit, preset }: { open: boolean; onC
       } else updateHabit(habit.id, clean);
       toast('Hábito actualizado', '✨');
     } else {
-      // hábito nuevo sin roles elegidos: le propongo los que corresponden por tipo y nombre
-      if (roles.length && !clean.roles?.length) clean.roles = suggestRolesFor({ ...clean, id: '', createdAt: todayKey(), order: 0 } as Habit, roles);
       addHabit(clean);
       toast(`${clean.emoji} ${clean.name} agregado`, '🌱');
     }
@@ -244,22 +240,6 @@ export function HabitForm({ open, onClose, habit, preset }: { open: boolean; onC
 
         <AlertsField draft={d} set={set} />
 
-        {roles.length > 0 && (
-          <div className="field">
-            <label className="label">🎭 Suma a tus roles</label>
-            <div className="row wrap" style={{ gap: 6 }}>
-              {roles.map((r) => {
-                const on = (d.roles ?? []).includes(r.id);
-                return (
-                  <button key={r.id} type="button" className={`chip role-chip ${on ? 'on' : ''}`} style={{ ['--rc' as string]: r.color }} aria-pressed={on}
-                    onClick={() => set({ roles: on ? (d.roles ?? []).filter((x) => x !== r.id) : [...(d.roles ?? []), r.id] })}>
-                    {r.emoji} {r.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         <div className="field">
           <label className="label">¿Por qué lo hacés?</label>

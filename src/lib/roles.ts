@@ -6,59 +6,46 @@ import { activeHabits, entryOf, isDone, isScheduled, timesOn } from './stats';
 import { addDays, diffDays, todayKey, weekStartOf } from './date';
 import { domainOf } from './impact';
 
-export const ROLE_PRESETS: (Omit<Role, 'id'> & { key: string; hint: string })[] = [
-  { key: 'fe', name: 'Hombre de fe', emoji: '🙏', color: '#8b7fd1', hint: 'Oración, lectura, vida interior' },
-  { key: 'esposo', name: 'Esposo', emoji: '💍', color: '#d16ba5', hint: 'Tiempo y cuidado de tu pareja' },
-  { key: 'padre', name: 'Padre', emoji: '👨‍👧‍👦', color: '#d08a4a', hint: 'Presencia con tus hijos' },
-  { key: 'atleta', name: 'Atleta', emoji: '💪', color: '#d4574a', hint: 'Entrenar, dormir, comer bien' },
-  { key: 'profesional', name: 'Profesional', emoji: '💼', color: '#4ea3d9', hint: 'Trabajo y crecimiento' },
-  { key: 'creativo', name: 'Creativo', emoji: '🎸', color: '#c9a227', hint: 'Música, fotografía, hobbies' },
-  { key: 'amigo', name: 'Amigo', emoji: '🤝', color: '#3f8f7a', hint: 'Tus amistades' },
-  { key: 'aprendiz', name: 'Aprendiz', emoji: '📚', color: '#5b6ee1', hint: 'Leer, estudiar, idiomas' },
+export const ROLE_PRESETS: (Role & { hint: string })[] = [
+  { id: 'fe', name: 'Espiritual', emoji: '🙏', color: '#8b7fd1', hint: 'Oración, lectura, vida interior' },
+  { id: 'esposo', name: 'Esposo', emoji: '💍', color: '#d16ba5', hint: 'Tiempo y cuidado de tu pareja' },
+  { id: 'padre', name: 'Padre', emoji: '👨‍👧‍👦', color: '#d08a4a', hint: 'Presencia con tus hijos' },
+  { id: 'atleta', name: 'Atleta', emoji: '💪', color: '#d4574a', hint: 'Entrenar, dormir, comer bien' },
+  { id: 'profesional', name: 'Profesional', emoji: '💼', color: '#4ea3d9', hint: 'Trabajo y crecimiento' },
+  { id: 'creativo', name: 'Creativo', emoji: '🎸', color: '#c9a227', hint: 'Música, fotografía, hobbies' },
+  { id: 'amigo', name: 'Amigo', emoji: '🤝', color: '#3f8f7a', hint: 'Tus amistades' },
+  { id: 'aprendiz', name: 'Aprendiz', emoji: '📚', color: '#5b6ee1', hint: 'Leer, estudiar, idiomas' },
 ];
-
-export const ROLE_COLORS = ['#8b7fd1', '#d16ba5', '#d08a4a', '#d4574a', '#4ea3d9', '#c9a227', '#3f8f7a', '#5b6ee1', '#5aa469', '#b5838d'];
 
 const KIDS = /hij[oa]s?|chic[oa]s|nen[ea]s|benja|caty|juntos|pap[aá]|escuela|cole\b/i;
 const PARTNER = /\blu\b|esposa|esposo|pareja|novi[ao]|mujer|marido|cita|matrimonio/i;
 const FRIENDS = /amig|asado|grupo/i;
 
-/** Propone a qué roles va cada hábito (por su tipo, su categoría y su nombre). */
-const ROLE_MATCH: Record<string, RegExp> = {
-  fe: /\bfe\b|espirit|crist|creyente|dios|oraci/i,
-  esposo: /espos|pareja|marido|compañer/i,
-  padre: /padre|madre|pap[aá]|mam[aá]/i,
-  atleta: /atlet|deport|salud|cuerpo|fisic|físic/i,
-  profesional: /profes|trabaj|emprend|negocio|carrera/i,
-  creativo: /creativ|m[uú]sic|arte|artist/i,
-  amigo: /amig/i,
-  aprendiz: /aprend|estudi|lector/i,
-};
-
-export function suggestRolesFor(h: Habit, roles: Role[]): string[] {
-  const byKey = (k: string) => roles.find((r) => ROLE_MATCH[k].test(r.name));
+/** A qué roles suma cada hábito: se deduce solo, por su tipo, su categoría y su nombre. */
+export function autoRolesOf(h: Habit): string[] {
   const out = new Set<string>();
-  const add = (k: string) => { const r = byKey(k); if (r) out.add(r.id); };
   const d = domainOf(h);
   const text = `${h.name} ${h.category}`;
-  if (d === 'espiritu') add('fe');
-  if (d === 'cuerpo' || d === 'sueno' || d === 'nutricion') add('atleta');
-  if (d === 'trabajo') add('profesional');
-  if (d === 'aprendizaje') { add('aprendiz'); if (!out.size) add('profesional'); }
-  if (d === 'disfrute') add('creativo');
+  if (d === 'espiritu') out.add('fe');
+  if (d === 'cuerpo' || d === 'sueno' || d === 'nutricion') out.add('atleta');
+  if (d === 'trabajo') out.add('profesional');
+  if (d === 'aprendizaje') out.add('aprendiz');
+  if (d === 'disfrute') out.add('creativo');
   if (d === 'vinculos' || /famil/i.test(h.category)) {
-    if (KIDS.test(text)) add('padre');
-    if (PARTNER.test(text)) add('esposo');
-    if (FRIENDS.test(text)) add('amigo');
-    if (!out.size) { add('padre'); add('esposo'); }
+    if (KIDS.test(text)) out.add('padre');
+    if (PARTNER.test(text)) out.add('esposo');
+    if (FRIENDS.test(text)) out.add('amigo');
+    if (!out.size) { out.add('padre'); out.add('esposo'); }
   }
-  // entrenar a los hijos también es ser atleta… pero sobre todo, padre
-  if (KIDS.test(h.name) && /entren|deporte|jugar/i.test(h.name)) add('padre');
+  if (KIDS.test(h.name) && /entren|deporte|jugar/i.test(h.name)) out.add('padre');
   return [...out];
 }
 
-/** Roles efectivos de un hábito (solo los que existen). */
-export const rolesOf = (h: Habit, roles: Role[]) => (h.roles ?? []).filter((id) => roles.some((r) => r.id === id));
+/** Los roles que aparecen en tus hábitos activos. */
+export function detectedRoles(data: AppData): Role[] {
+  const keys = new Set(activeHabits(data).flatMap(autoRolesOf));
+  return ROLE_PRESETS.filter((r) => keys.has(r.id));
+}
 
 export interface RoleHabitWeek { habit: Habit; rate: number; done: number; expected: number }
 export interface RoleWeek { role: Role; rate?: number; habits: RoleHabitWeek[]; from: string; to: string }
@@ -66,7 +53,7 @@ export interface RoleWeek { role: Role; rate?: number; habits: RoleHabitWeek[]; 
 /** Cuánto fuiste cada rol en una semana (hasta `until` si es la semana en curso). */
 export function roleWeek(data: AppData, role: Role, weekStart: string, until?: string): RoleWeek {
   const to = until && until < addDays(weekStart, 6) ? until : addDays(weekStart, 6);
-  const habits = activeHabits(data).filter((h) => (h.roles ?? []).includes(role.id));
+  const habits = activeHabits(data).filter((h) => autoRolesOf(h).includes(role.id));
   const rows: RoleHabitWeek[] = [];
   for (const h of habits) {
     let done = 0;
@@ -111,7 +98,7 @@ export interface RoleReport {
 }
 
 export function rolesReport(data: AppData, today = todayKey(), weeks = 6): RoleReport[] {
-  const roles = data.settings.roles ?? [];
+  const roles = detectedRoles(data);
   const ws = data.settings.weekStart;
   const thisWeek = weekStartOf(today, ws);
   return roles.map((role) => {
@@ -136,6 +123,22 @@ export function neglectedRoles(reports: RoleReport[]): { r: RoleReport; text: st
       text: `Hace ${r.lowStreak} semanas que tu rol de ${r.role.emoji} ${r.role.name} queda bajo (${lows}).${weakest ? ` Esta semana, ${weakest.emoji} ${weakest.name} es lo que más lo levanta.` : ''}`,
     };
   });
+}
+
+/** "Esta semana estás siendo más Atleta que Espiritual". */
+export function rolesCompare(reports: RoleReport[], which: 'now' | 'last' = 'now'): string {
+  const xs = reports
+    .map((r) => ({ r, v: which === 'now' ? r.now.rate : r.history.at(-1) }))
+    .filter((x): x is { r: RoleReport; v: number } => x.v !== undefined)
+    .sort((a, b) => b.v - a.v);
+  if (xs.length < 2) return '';
+  const hi = xs[0], lo = xs.at(-1)!;
+  const when = which === 'now' ? 'Esta semana estás siendo' : 'La semana pasada fuiste';
+  if (hi.v - lo.v < 0.15) return `${when} parejo en todos tus roles.`;
+  const join = (ns: string[]) => (ns.length <= 1 ? ns.join('') : `${ns.slice(0, -1).join(', ')} y ${ns.at(-1)}`);
+  const top = xs.filter((x) => hi.v - x.v < 0.05).slice(0, 2).map((x) => x.r.role.name);
+  const low = xs.filter((x) => x.v - lo.v < 0.05 && !top.includes(x.r.role.name)).slice(-2).map((x) => x.r.role.name);
+  return `${when} más ${join(top)} que ${join(low)}.`;
 }
 
 /** "Esta semana fuiste 90% Atleta, 45% Esposo". */
