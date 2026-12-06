@@ -1106,3 +1106,33 @@ button.mode-chip { cursor: pointer; }
 .lm-teaser { display: block; width: 100%; text-align: left; color: inherit; cursor: pointer; }
 .lm-node:focus { outline: none; }
 .lm-node:focus-visible .lm-shape { stroke-width: 5; }
+
+/* ---------- Grafo estilo Obsidian ---------- */
+.gv-wrap { position: relative; margin: -6px -6px 0; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at center, var(--surface) 0%, var(--surface-2) 100%); }
+.gv { width: 100%; height: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.gv:active { cursor: grabbing; }
+.gv-edge { stroke: var(--ink-3); opacity: .38; transition: opacity .18s, stroke .18s; }
+.gv-edge.bad { stroke: var(--bad); opacity: .3; }
+.gv-edge.maybe { stroke-dasharray: 3 4; opacity: .22; }
+.gv-edge.on { opacity: .95; }
+.gv-edge.on.good { stroke: var(--good); }
+.gv-edge.on.bad { stroke: var(--bad); }
+.gv-edge.on.maybe { opacity: .7; }
+.gv-edge.off { opacity: .06; }
+.gv-arrow.good { fill: var(--good); }
+.gv-arrow.bad { fill: var(--bad); }
+.gv-node { cursor: pointer; transition: opacity .18s; }
+.gv-node.off { opacity: .15; }
+.gv-hit { fill: transparent; }
+.gv-dot { fill: var(--ink-3); transition: fill .18s, r .18s; }
+.gv-node.outcome .gv-dot { fill: #9b8cf0; }
+.gv-node.key .gv-dot { fill: var(--accent); }
+.gv-node.active .gv-dot { fill: var(--ink); filter: drop-shadow(0 0 6px var(--ink-3)); }
+.gv-node.key.active .gv-dot { fill: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); }
+.gv-halo { fill: none; stroke: var(--accent); stroke-width: 1; opacity: .45; }
+.gv-label { fill: var(--ink-2); font-weight: 500; pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.gv-node.active .gv-label { fill: var(--ink); font-weight: 700; }
+.gv-fit { position: absolute; right: 6px; top: 6px; font-size: 16px; padding: 4px 9px; }
+.gv-lg { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); vertical-align: middle; margin-right: 4px; }
+.gv-lg.outcome { background: #9b8cf0; }
+.gv-lg.key { background: var(--accent); }
