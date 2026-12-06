@@ -5,6 +5,7 @@ export const NAV = [
   { id: 'inicio', ico: '🚀', label: 'Inicio' },
   { id: 'today', ico: '☀️', label: 'Hoy' },
   { id: 'coach', ico: '🧭', label: 'Cómo vas' },
+  { id: 'mapa', ico: '🕸️', label: 'Mapa de tu vida' },
   { id: 'roles', ico: '🎭', label: 'Mis roles' },
   { id: 'habits', ico: '🌱', label: 'Hábitos' },
   { id: 'analytics', ico: '📊', label: 'Análisis' },

@@ -12,6 +12,7 @@ import { ideasReport } from '../lib/ideas';
 import { FindingList, IdeaCard } from '../components/IdeaCard';
 import { ImpactList, ReadingCard, TypeCard } from '../components/Impact';
 import { RolesSummary } from '../components/RolesCard';
+import { LifeMapTeaser } from './LifeMap';
 
 const TONE_COLOR = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--line-2)' } as const;
 
@@ -97,6 +98,7 @@ export function Coach() {
             <div className="past-banner"><span>🔬 Llevás {ideas.days} {ideas.days === 1 ? 'día' : 'días'} de datos. Con 2 semanas aparecen los primeros descubrimientos y con 4 a 8 semanas el análisis es mucho más fino.</span></div>
           )}
           <ReadingCard r={ideas.reading} />
+          <LifeMapTeaser />
           <div className="grid g2">
             <ImpactList ranking={ideas.ranking} />
             <TypeCard t={ideas.types} />

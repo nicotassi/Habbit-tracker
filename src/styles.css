@@ -1073,3 +1073,36 @@ button.mode-chip { cursor: pointer; }
 .role-mini-pct { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .role-mini .imp-bar { margin: 0; }
 @media (max-width: 380px) { .role-mini-name { width: 96px; } }
+
+/* ---------- Mapa de tu vida ---------- */
+.lifemap { width: 100%; height: auto; display: block; touch-action: manipulation; user-select: none; }
+.lm-edge { fill: none; stroke-linecap: round; opacity: .75; transition: opacity .2s; }
+.lm-edge.good { stroke: var(--good); }
+.lm-edge.bad { stroke: var(--bad); }
+.lm-edge.maybe { stroke-dasharray: 4 5; opacity: .5; }
+.lm-edge.dim { opacity: .08; }
+.lm-arrow.good { fill: var(--good); }
+.lm-arrow.bad { fill: var(--bad); }
+.lm-arrow.mute { fill: var(--line-2); }
+.lm-node { cursor: pointer; transition: opacity .2s; }
+.lm-node.dim { opacity: .2; }
+.lm-shape { fill: var(--surface); stroke-width: 3; }
+.lm-node.sel .lm-shape { stroke-width: 5; }
+.lm-node.outcome .lm-shape { fill: var(--bg-2); }
+.lm-label { font-size: 10px; fill: var(--ink-2); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.lm-key-halo { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 4; animation: lm-spin 12s linear infinite; }
+@keyframes lm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lm-key-halo { animation: none; } }
+.lm-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+.lm-lg { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--good); vertical-align: middle; margin-right: 4px; }
+.lm-lg.bad { border-color: var(--bad); }
+.lm-lg.maybe { border-top: 3px dashed var(--ink-3); }
+.lm-chain { margin-top: 10px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.lm-chain b { opacity: .6; }
+.lm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lm-li { border-left: 3px solid var(--good); padding: 2px 0 2px 10px; }
+.lm-li.bad { border-color: var(--bad); }
+.lm-btn { width: 100%; text-align: left; color: inherit; cursor: pointer; font: inherit; }
+.lm-teaser { display: block; width: 100%; text-align: left; color: inherit; cursor: pointer; }
+.lm-node:focus { outline: none; }
+.lm-node:focus-visible .lm-shape { stroke-width: 5; }
