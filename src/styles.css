@@ -1059,3 +1059,30 @@ button.mode-chip { cursor: pointer; }
 .extra-more summary { cursor: pointer; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line-2); color: var(--ink-2); list-style: none; }
 .extra-more summary::-webkit-details-marker { display: none; }
 .extra-more[open] summary { margin-bottom: 4px; }
+
+/* ---------- Mis roles ---------- */
+.roles-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.role-pick { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: inherit; cursor: pointer; transition: border-color .15s, background .15s; min-width: 0; }
+.role-pick.on { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 14%, transparent); }
+.role-pick-emoji { font-size: 22px; flex-shrink: 0; }
+.role-pick-name { display: block; font-weight: 600; }
+.role-pick-hint { display: block; }
+.role-check { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 12px; flex-shrink: 0; }
+.role-pick.on .role-check { background: var(--rc); border-color: var(--rc); color: #fff; }
+.emoji-input { width: 52px; text-align: center; flex-shrink: 0; }
+.role-assign { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.role-assign:last-child { border-bottom: 0; }
+.role-assign-name { font-weight: 600; }
+.chip.role-chip.on { background: var(--rc); border-color: var(--rc); color: #fff; }
+.role-card { border-top: 3px solid var(--rc); }
+.role-pct { font-size: 22px; font-variant-numeric: tabular-nums; }
+.role-spark { display: flex; align-items: flex-end; gap: 4px; height: 36px; }
+.role-spark span { width: 14px; border-radius: 4px 4px 2px 2px; }
+.role-spark span.now { outline: 1px solid var(--ink-3); outline-offset: 1px; }
+.role-habit { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--bg-2); border: 0; color: inherit; cursor: pointer; }
+.roles-summary { display: block; width: 100%; text-align: left; color: inherit; cursor: pointer; }
+.role-mini { display: flex; align-items: center; gap: 10px; }
+.role-mini-name { width: 120px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role-mini-pct { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.role-mini .imp-bar { margin: 0; }
+@media (max-width: 380px) { .role-mini-name { width: 96px; } .roles-pick { grid-template-columns: 1fr; } }

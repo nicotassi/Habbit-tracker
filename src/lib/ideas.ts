@@ -7,6 +7,7 @@ import { activeHabits, dayStats, entryOf, isDone, isScheduled, mean } from './st
 import { addDays, fromKey, range, toKey, todayKey } from './date';
 import { areasOver, isMovementHabit, metricValue } from './coach';
 import { slotFor } from './schedule';
+import { neglectedRoles, rolesReport, rolesSentence } from './roles';
 import { DOMAINS, impactRanking, leverageOf, typeAnalysis, type HabitImpact, type TypeAnalysis } from './impact';
 
 export type IdeaTone = 'good' | 'warn' | 'info';
@@ -560,6 +561,15 @@ export function myReading(data: AppData, today: string, ranking: HabitImpact[], 
   if (unNN) out.push(`Algo que no cuadra: ${unNN.habit.name} pesa como un no negociable pero no lo tenés marcado así.`);
   const cost = ranking.find((r) => r.daysWith >= 6 && r.warnings.length > 0);
   if (cost) out.push(`Y un dato a mirar: los días que hacés ${cost.habit.name}, ${cost.warnings[0].text}.`);
+
+  // 6) roles: quién estás siendo
+  if (data.settings.roles?.length) {
+    const rr = rolesReport(data, today);
+    const neg = neglectedRoles(rr)[0];
+    const last = rolesSentence(rr, 'last');
+    if (neg) out.push(`${last ? `${last} ` : ''}${neg.text}`);
+    else if (last) out.push(`${last} Ningún rol viene descuidado: buen equilibrio.`);
+  }
 
   // foco de la semana
   const focusH = weakPillar ?? lev?.imp ?? top[0];

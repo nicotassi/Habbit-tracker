@@ -24,6 +24,7 @@ import { Goals } from './pages/Goals';
 import { Achievements } from './pages/Achievements';
 import { Settings } from './pages/Settings';
 import { Coach } from './pages/Coach';
+import { Roles } from './pages/Roles';
 import { Day } from './pages/Day';
 import { Start } from './pages/Start';
 import { NAV, useTabs } from './lib/nav';
@@ -221,6 +222,7 @@ function App() {
       case 'achievements': return <Achievements />;
       case 'ajustes': return <Settings />;
       case 'coach': return <Coach />;
+      case 'roles': return <Roles />;
       case 'dia': return <Day />;
       case 'today': return <Today />;
       case 'ritual': return <Ritual part={route[1] === 'evening' ? 'evening' : 'morning'} />;

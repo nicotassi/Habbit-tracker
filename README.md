@@ -96,6 +96,7 @@ Para ver todos los análisis funcionando enseguida: **Ajustes → Cargar demo** 
   - *Por tipo de hábito*: cumplimiento por categoría, momento del día y frecuencia, con conclusiones.
   - *Cambios sugeridos* con botón para aplicarlos (sacar un día que nunca sale, mover el horario, encadenar, hacer no negociable un pilar, revisar un no negociable que no mueve nada, hábitos con un costo como menos sueño, pausar cuando hay demasiados) y *hábitos nuevos* solo cuando tus datos muestran una necesidad.
   - *Lo que descubrí*: sueño → cumplimiento y energía, sueño irregular, hábito ancla, inercia entre días, efecto del ritual, fin de semana, horarios, día de ánimo más bajo.
+- **Mis roles** (Más → 🎭 Mis roles): elegís quién querés ser (Hombre de fe, Esposo, Padre, Atleta, Profesional… o roles propios) y cada hábito suma a uno o más (se asignan solos por categoría y nombre, y se cambian en la pantalla de roles o al editar el hábito). Cada semana ves “Esta semana venís siendo 90% Atleta, 45% Esposo”, la evolución de las últimas 6 semanas y qué hábito levanta cada rol. Si un rol queda por debajo del 50% dos semanas seguidas o más, la app avisa (en Mis roles, Inicio, Cómo vas → Semana y Mi lectura). Los no negociables pesan el doble.
 - Tema claro/oscuro/grafito/sistema, color de acento y tamaño de letra (5 niveles).
 - Exportar backup JSON / CSV e importar.
 

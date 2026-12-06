@@ -11,6 +11,7 @@ import { adaptSuggestions } from '../lib/adapt';
 import { ideasReport } from '../lib/ideas';
 import { FindingList, IdeaCard } from '../components/IdeaCard';
 import { ImpactList, ReadingCard, TypeCard } from '../components/Impact';
+import { RolesSummary } from '../components/RolesCard';
 
 const TONE_COLOR = { good: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--line-2)' } as const;
 
@@ -133,6 +134,7 @@ export function Coach() {
             </div>
           </div>
 
+          {(data.settings.roles?.length ?? 0) > 0 && <div style={{ marginBottom: 16 }}><RolesSummary /></div>}
           <div className="grid g4" style={{ marginBottom: 16 }}>
             {AREAS.map((a) => <AreaTile key={a.key} area={a.key} value={r.areas[a.key]} normal={r.normal[a.key]} />)}
           </div>

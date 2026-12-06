@@ -11,6 +11,7 @@ import { navigate } from '../router';
 import { adaptSuggestions } from '../lib/adapt';
 import { AdaptCard } from '../components/AdaptCard';
 import { noteForToday, ritualDue, ritualStreak } from '../lib/rituals';
+import { RolesSummary } from '../components/RolesCard';
 
 const MODE_ICON = { recover: '🛌', regain: '🛟', steady: '🎯', push: '🚀', complete: '🏆', closing: '🌙' } as const;
 
@@ -155,6 +156,7 @@ export function Start() {
 
         <div className="col" style={{ gap: 12, minWidth: 0 }}>
           {adapt && <AdaptCard s={adapt} />}
+          <RolesSummary />
           {ritual?.evening && <div className="card soft small">🌙 Día cerrado{ritual.evening.win ? ` · Lo mejor: ${ritual.evening.win}` : ''}</div>}
           {plan.stakes.length > 0 && (
             <section className="card">
