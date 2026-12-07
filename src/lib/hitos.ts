@@ -25,6 +25,9 @@ export const HITOS: Hito[] = [
   { id: 'h-volver-20', group: 'Volver', title: 'Volviste 20 veces', desc: 'Veinte veces te levantaste al día siguiente.', need: 20, value: (t) => t.returnsNextDay },
   { id: 'h-examen-7', group: 'Examen', title: '7 exámenes', desc: 'Siete noches revisando tu día delante de Dios.', need: 7, value: (t) => t.examen, verse: V('Examíname, oh Dios, y conoce mi corazón.', 'Salmos 139:23') },
   { id: 'h-examen-40', group: 'Examen', title: '40 exámenes', desc: 'Cuarenta noches de examen.', need: 40, value: (t) => t.examen },
+  { id: 'h-dom-3', group: 'Dominio propio', title: 'Resististe 3 veces', desc: 'Tres tentaciones en las que paraste antes de decidir y no caíste.', need: 3, value: (t) => t.resisted, verse: V('Fiel es Dios, que no os dejará ser tentados más de lo que podéis resistir.', '1 Corintios 10:13') },
+  { id: 'h-dom-10', group: 'Dominio propio', title: 'Resististe 10 veces', desc: 'Diez tentaciones resistidas.', need: 10, value: (t) => t.resisted, verse: V('Porque no nos ha dado Dios espíritu de cobardía, sino de poder, de amor y de dominio propio.', '2 Timoteo 1:7') },
+  { id: 'h-dom-40', group: 'Dominio propio', title: 'Resististe 40 veces', desc: 'Cuarenta veces elegiste no dejarte dominar.', need: 40, value: (t) => t.resisted },
 ];
 
 export function evaluateHitos(data: AppData) {

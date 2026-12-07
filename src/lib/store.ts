@@ -43,6 +43,12 @@ export const emptyData = (): AppData => ({
   adapt: {},
 });
 
+const EDIT_KEYS = new Set(['name', 'kind', 'target', 'frequency', 'archived', 'schedule', 'category', 'nonNegotiable']);
+/** Registra que cambiaste tus hábitos ese día (para notar cuando rediseñás más de lo que ejecutás). */
+function logEdit(st: Settings): Settings {
+  return { ...st, editLog: [...(st.editLog ?? []), todayKey()].slice(-60) };
+}
+
 interface Actions {
   addHabit: (h: Omit<Habit, 'id' | 'createdAt' | 'archived' | 'order'> & Partial<Pick<Habit, 'createdAt'>>) => string;
   updateHabit: (id: string, patch: Partial<Habit>) => void;
@@ -78,11 +84,15 @@ export const useStore = create<Store>()(
         const order = get().habits.length;
         set((s) => ({
           habits: [...s.habits, { ...h, id, createdAt: h.createdAt ?? todayKey(), archived: false, order }],
+          settings: logEdit(s.settings),
         }));
         return id;
       },
       updateHabit: (id, patch) =>
-        set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
+        set((s) => ({
+          habits: s.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)),
+          settings: Object.keys(patch).some((k) => EDIT_KEYS.has(k)) ? logEdit(s.settings) : s.settings,
+        })),
       deleteHabit: (id) =>
         set((s) => {
           const logs = { ...s.logs };
@@ -92,7 +102,7 @@ export const useStore = create<Store>()(
               logs[d] = rest;
             }
           }
-          return { habits: s.habits.filter((h) => h.id !== id), logs };
+          return { habits: s.habits.filter((h) => h.id !== id), logs, settings: logEdit(s.settings) };
         }),
       reorderHabits: (ids) =>
         set((s) => ({

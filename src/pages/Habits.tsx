@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../lib/store';
 import type { Habit } from '../lib/types';
 import { strength } from '../lib/stats';
-import { WEEKDAYS_SHORT } from '../lib/date';
+import { WEEKDAYS_SHORT, addDays, shortDate, todayKey } from '../lib/date';
 import { HabitForm } from '../components/HabitForm';
 import { scheduleSummary } from '../lib/schedule';
 import { Empty, Ring, Seg, toast } from '../components/ui';
@@ -54,6 +54,9 @@ export function Habits() {
         </div>
         <button className="btn primary" onClick={() => { setEdit(null); setOpen(true); }}>+ Nuevo hábito</button>
       </div>
+      {settings.code && settings.code.items.length > 0 && todayKey() < addDays(settings.code.from, settings.code.days) && (
+        <div className="principle-note"><b>Menos rediseñar el sistema, más ejecutarlo.</b> Estás en tu código hasta el {shortDate(addDays(settings.code.from, settings.code.days))}: antes de cambiar algo, preguntate si es para hacer o para no hacer.</div>
+      )}
 
       <div className="habits-filters">
         <Seg value={view} onChange={setView} options={[{ v: 'active', l: 'Activos' }, { v: 'archived', l: 'Archivados' }]} />

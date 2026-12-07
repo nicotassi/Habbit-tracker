@@ -6,6 +6,7 @@ import type { AppData, Habit } from './types';
 import { activeHabits, countsForDay, dayStats, entryOf, isDone, mean, nonNegotiableDay } from './stats';
 import { addDays, fromKey, range, toKey, todayKey } from './date';
 import { ORDERS, orderOf, type Order } from './order';
+import { codeDay, codeOf } from './code';
 
 export const godHabitsOf = (data: AppData) => activeHabits(data).filter((h) => orderOf(h) === 'dios');
 
@@ -38,9 +39,12 @@ export function godDay(data: AppData, d: string, gods = godHabitsOf(data)): GodD
   return { scheduled: true, done: true, first: !others.length || firstGod <= Math.min(...others), habits: hs };
 }
 
-/** Día fiel: Dios y tus no negociables hechos (si no tenés ninguno de los dos, el 70% del día). */
+/** Día fiel: con tu código, el código completo (y lo de Dios). Sin código: Dios y tus no negociables
+ *  hechos (si no tenés ninguno de los dos, el 70% del día). */
 export function isFaithful(data: AppData, d: string, gods = godHabitsOf(data)): boolean | undefined {
   const g = godDay(data, d, gods);
+  const c = codeDay(data, d, codeOf(data));
+  if (c && c.complete !== undefined) return c.complete && (!g.scheduled || g.done);
   const nn = nonNegotiableDay(data, d);
   if (!g.scheduled && !nn.total) {
     const s = dayStats(data, d);
@@ -161,5 +165,6 @@ export function faithTotals(data: AppData, today = todayKey()) {
     prev2 = prev; prev = f;
   }
   const examen = Object.values(data.rituals ?? {}).filter((r) => r.evening).length;
-  return { faithful, godFirst, bestRun: best, returnsNextDay, examen };
+  const resisted = (data.settings.urges ?? []).filter((u) => u.r === 'ok').length;
+  return { faithful, godFirst, bestRun: best, returnsNextDay, examen, resisted };
 }

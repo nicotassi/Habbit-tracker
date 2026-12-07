@@ -1264,3 +1264,42 @@ button.mode-chip { cursor: pointer; }
 .station .tiny { overflow-wrap: normal; word-break: normal; }
 .pillar-v { overflow-wrap: anywhere; }
 @media (max-width: 480px) { .station .tiny { font-size: 9.5px; letter-spacing: -.01em; } .pillar-v { font-size: 22px; } .pillar { padding: 12px; } }
+
+/* ============ Gobierno personal: código, principios, tentación ============ */
+.principle-line { font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.2; color: var(--ink); display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.principle-line.small-p { font-size: 16.5px; color: var(--ink-2); }
+.hoy-hero .principle-line { margin-top: 2px; }
+.save-star { border: 0; background: none; padding: 0 2px; font-size: 14px; line-height: 1; color: var(--ink-3); cursor: pointer; vertical-align: baseline; }
+.save-star.on { color: var(--gold); }
+.save-star:hover { color: var(--gold); }
+.camino-lema { font-family: var(--serif); font-style: italic; font-size: 17px; opacity: .8; margin-top: 6px; }
+.gm-principle { font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--ink-2); margin: 1px 0 4px; }
+.week-step .principle-line { font-size: clamp(20px, 5vw, 24px); font-style: normal; }
+
+.code-mini { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: inherit; font: inherit; cursor: pointer; box-shadow: var(--shadow); }
+.code-mini.empty { border-style: dashed; box-shadow: none; gap: 2px; }
+.cmn-title { font-family: var(--serif); font-size: 20px; line-height: 1.1; }
+.cmn-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmn-i { font-size: 12px; padding: 4px 9px; border-radius: 99px; border: 1px solid var(--line-2); color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmn-i.ok { background: color-mix(in srgb, var(--good) 12%, var(--surface)); border-color: color-mix(in srgb, var(--good) 40%, var(--line)); color: var(--ink); }
+.cmn-i.off { opacity: .5; }
+.code-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; counter-reset: c; }
+.code-list li { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+.code-list li.off { color: var(--ink-3); }
+.cl-mark { width: 18px; text-align: center; flex-shrink: 0; color: var(--ink-3); font-weight: 700; }
+.code-list li.ok .cl-mark { color: var(--good); }
+.rit-option.on .code-check { border: 0; background: var(--accent); position: relative; }
+.rit-option.on .code-check::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 12px; }
+.code-check { border-radius: 6px !important; }
+
+.tempt-btn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 14px; margin-bottom: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.tempt-btn .muted { color: var(--ink-3); }
+.tempt-timer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border-radius: 20px; background: var(--surface-2); border: 1px solid var(--line); text-align: center; position: relative; overflow: hidden; }
+.tt-num { font-family: var(--serif); font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; position: relative; }
+.breath { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--night) 22%, transparent), transparent); animation: breathe 14s ease-in-out infinite; pointer-events: none; }
+@keyframes breathe { 0% { transform: scale(.6); } 28% { transform: scale(1.25); } 57% { transform: scale(1.25); } 100% { transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .breath { animation: none; } }
+.tempt-ways { display: flex; flex-wrap: wrap; gap: 6px; }
+.tempt-ways .chip { white-space: normal; text-align: left; }
+.principle-note { font-size: 13px; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border-left: 3px solid var(--gold); margin-bottom: 14px; }
+.principle-note b { color: var(--ink); font-weight: 600; }

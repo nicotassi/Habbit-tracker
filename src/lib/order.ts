@@ -15,7 +15,7 @@ export const ORDERS: { key: Order; label: string; short: string; icon: string; h
 ];
 export const ORDER_INDEX: Record<Order, number> = { dios: 0, casa: 1, cuerpo: 2, trabajo: 3, resto: 4 };
 
-const HOME = /\blu\b|esposa|esposo|pareja|marido|mujer|matrimonio|hij[oa]s?|chic[oa]s|nen[ea]s|benja|caty|juntos|famil|pap[aá]|mam[aá]|cita\b/i;
+const HOME = /\blu\b|esposa|esposo|pareja|marido|mujer|matrimonio|hij[oa]s?|chic[oa]s|nen[ea]s|benja|caty|juntos|famil|pap[aá]|mam[aá]|cita\b|\bcama\b|ordenar/i;
 
 const FAITH = /espirit|\bfe\b|relig|oraci|\borar|biblia|dios|misa|devocional|iglesia|alabanza|culto|\brez|salmo|evangelio|ayuno/i;
 

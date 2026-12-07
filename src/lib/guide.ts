@@ -9,6 +9,9 @@ import { faithSummary, firstLogDay, godDay, godHabitsOf, isFaithful, orderRates,
 import { orderOf, type Order } from './order';
 import { isRestDay } from './rest';
 import { verseFor, type Theme, type Verse } from './verses';
+import { PRINCIPLES, type Principle, type PrincipleId } from './principles';
+import { avoidFalls, governance, lateNights, nightEffect, recentEdits, type Governance } from './governance';
+import { codeStatus, type CodeStatus } from './code';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'info';
 export interface GuideMsg {
@@ -24,9 +27,11 @@ export interface GuideMsg {
   tone: Tone;
   /** más alto = más importante */
   weight: number;
+  /** el principio de gobierno personal que corresponde */
+  principle?: Principle;
 }
 
-export interface Pillar { key: 'primero' | 'fiel' | 'volver' | 'orden'; label: string; value?: number; display: string; target: string; detail: string }
+export interface Pillar { key: 'primero' | 'fiel' | 'volver' | 'gobierno'; label: string; value?: number; display: string; target: string; detail: string }
 export interface Stage { n: 1 | 2 | 3 | 4; name: string; text: string }
 
 export interface Guide {
@@ -39,13 +44,18 @@ export interface Guide {
   /** el paso de la semana */
   step?: GuideMsg;
   /** lo que va en Hoy */
-  today: { title: string; text: string; verse: Verse; theme: Theme; tone: Tone };
+  today: { title: string; text: string; verse: Verse; theme: Theme; tone: Tone; principle?: Principle };
+  /** el principio para tener en la cabeza esta semana */
+  principle: Principle;
+  gov: Governance;
+  code?: CodeStatus;
   summary: FaithSummary;
   orders: Record<Order, OrderRate>;
   ordersWeek: Record<Order, OrderRate>;
 }
 
 const pc = (v: number) => `${Math.round(v * 100)}%`;
+const span2 = (days: number) => (days >= 14 ? 'en las últimas semanas' : 'en estos días');
 const f1 = (v: number) => v.toFixed(1).replace('.', ',').replace(',0', '');
 const STAGES: Stage[] = [
   { n: 1, name: 'Empezando el camino', text: 'Estás poniendo los cimientos. Lo importante ahora no es hacer mucho, sino volver todos los días.' },
@@ -66,12 +76,13 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
   const learning = s.days < 7;
   const seed = today;
   const msgs: GuideMsg[] = [];
-  const add = (m: Omit<GuideMsg, 'verse'>) => msgs.push({ ...m, verse: verseFor(m.theme, `${seed}|${m.id}`) });
+  type In = Omit<GuideMsg, 'verse' | 'principle'> & { p?: PrincipleId };
+  const add = ({ p, ...m }: In) => { const pr = p ? PRINCIPLES[p] : undefined; msgs.push({ ...m, principle: pr, verse: pr ? pr.verse : verseFor(m.theme, `${seed}|${m.id}`) }); };
+  const gov = governance(data, today, 28);
+  const code = codeStatus(data, today);
 
   // ---------- pilares ----------
   const fr = s.god.firstRate;
-  const homeBodyWork = (['casa', 'cuerpo', 'trabajo'] as Order[]).map((o) => orders[o]).filter((r) => r.rate !== undefined && r.n >= 4);
-  const minOrder = homeBodyWork.length ? Math.min(...homeBodyWork.map((r) => r.rate!)) : undefined;
   const pillars: Pillar[] = [
     {
       key: 'primero', label: 'Dios primero', value: gods.length ? (fr !== undefined ? Math.min(1, fr / 0.85) : 0) : undefined,
@@ -90,9 +101,9 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
       target: 'Meta: volver al día siguiente', detail: 'Cuánto tardás en volver a un día fiel cuando caés.',
     },
     {
-      key: 'orden', label: 'Orden', value: minOrder !== undefined ? Math.min(1, minOrder / 0.75) : undefined,
-      display: minOrder !== undefined ? `lo más flojo: ${pc(minOrder)}` : '—', target: 'Meta: 75% en cada parte',
-      detail: 'Que tu casa, tu cuerpo y tu trabajo estén en pie, sin que uno se coma al otro.',
+      key: 'gobierno', label: 'Gobierno personal', value: gov.rate !== undefined && gov.total >= 10 ? Math.min(1, gov.rate / 0.8) : undefined,
+      display: gov.rate !== undefined && gov.total >= 10 ? `${pc(gov.rate)} a su hora` : '—', target: 'Meta: 80% de lo que decidís, cuando lo decidís',
+      detail: 'Lo que decidiste vs lo que hiciste a su hora, sin correrlo ni saltearlo.',
     },
   ];
   const vals = pillars.map((p) => p.value).filter((v): v is number => v !== undefined);
@@ -109,7 +120,7 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
       ? `Los días que Dios fue lo primero cumpliste el ${pc(s.firstRipple.on)} del resto de tus hábitos; los otros días, el ${pc(s.firstRipple.off)}.` : undefined;
     if (fr < 0.6) {
       const doneNotFirst = s.god.done - s.god.first;
-      add({ id: 'first-low', icon: '🌅', theme: 'primero', tone: 'bad', weight: 95, title: 'Dios no está siendo lo primero',
+      add({ id: 'first-low', icon: '🌅', theme: 'primero', tone: 'bad', weight: 95, p: 'deliberada', title: 'Dios no está siendo lo primero',
         text: `${s.days >= 14 ? 'En las últimas semanas' : 'En estos días'}, ${godName.replace(/^\S+ /, '')} fue lo primero del día ${s.god.first} de ${s.god.known} días.${doneNotFirst >= 3 ? ` En ${doneNotFirst} días lo hiciste, pero después de otras cosas.` : ''}`,
         evidence: ripple, step: `Mañana, antes de agarrar el celular: ${godName}. Aunque sean 5 minutos.` });
     } else if (fr < 0.85) {
@@ -124,11 +135,11 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
 
   // caer y volver
   if (s.falls >= 2 && s.doubleFalls >= 2 && (s.doubleFalls / s.falls >= 0.35 || (s.returnAvg ?? 0) >= 1.8)) {
-    add({ id: 'double', icon: '🪨', theme: 'perseverancia', tone: 'bad', weight: 88, title: 'Caés y te cuesta volver',
+    add({ id: 'double', icon: '🪨', theme: 'perseverancia', tone: 'bad', weight: 88, p: 'tropiezo', title: 'Caés y te cuesta volver',
       text: `En los últimos dos meses caíste ${s.falls} veces y ${s.doubleFalls} de ellas fueron dos días o más seguidos${s.returnAvg ? ` (tardás ${f1(s.returnAvg)} días en promedio en volver)` : ''}.`,
-      step: 'Una sola regla: nunca dos días seguidos. Si hoy no salió, mañana lo mínimo de Dios y tus no negociables, sí o sí.' });
+      step: `Una sola regla: nunca dos días seguidos. Si hoy no salió, mañana lo mínimo de ${code ? 'tu código' : 'Dios y tus no negociables'}, sí o sí.` });
   } else if (s.falls >= 2 && s.returnAvg !== undefined && s.returnAvg <= 1.5) {
-    add({ id: 'returns', icon: '↩', theme: 'perseverancia', tone: 'good', weight: 40, title: 'Caés, pero volvés',
+    add({ id: 'returns', icon: '↩', theme: 'perseverancia', tone: 'good', weight: 40, p: 'tropiezo', title: 'Caés, pero volvés',
       text: `Caíste ${s.falls} veces en dos meses y casi siempre volviste al día siguiente${s.doubleFalls ? ` (solo ${s.doubleFalls} ${s.doubleFalls === 1 ? 'vez' : 'veces'} fueron dos días seguidos)` : ''}. Eso es disciplina de verdad.` });
   }
 
@@ -137,9 +148,9 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
     const d = s.fidelity - prev.fidelity;
     if (d >= 0.12) add({ id: 'up', icon: '↗', theme: 'perseverancia', tone: 'good', weight: 45, title: 'Estás creciendo',
       text: `Tu fidelidad pasó de ${pc(prev.fidelity)} a ${pc(s.fidelity)} en el último mes. Lo que Dios empezó, lo va a terminar.` });
-    if (d <= -0.15) add({ id: 'down', icon: '↘', theme: 'gracia', tone: 'warn', weight: 80, title: 'Te estás alejando del ritmo',
+    if (d <= -0.15) add({ id: 'down', icon: '↘', theme: 'gracia', tone: 'warn', weight: 80, p: 'ordinario', title: 'Te estás alejando del ritmo',
       text: `Tu fidelidad bajó de ${pc(prev.fidelity)} a ${pc(s.fidelity)} en el último mes. No es para culparte: es para volver hoy.`,
-      step: `Volvé a lo esencial esta semana: ${godName} y tus no negociables. Nada más.` });
+      step: code ? 'Volvé a lo esencial esta semana: tu código, en su versión mínima. Nada más.' : `Volvé a lo esencial esta semana: ${godName} y tus no negociables. Nada más.` });
   }
 
   // orden: casa, cuerpo, trabajo
@@ -170,8 +181,8 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
 
   // fiel en lo poco: demasiado para sostener
   const n = activeHabits(data).length;
-  if (n >= 12 && s.fidelity !== undefined && s.fidelity < 0.55) {
-    add({ id: 'overload', icon: '⚖', theme: 'fidelidad', tone: 'warn', weight: 65, title: 'Fiel en lo poco',
+  if (n >= 12 && s.fidelity !== undefined && s.fidelity < 0.55 && !code && recentEdits(data, today, 7) < 8) {
+    add({ id: 'overload', icon: '⚖', theme: 'fidelidad', tone: 'warn', weight: 65, p: 'gobierno', title: 'Fiel en lo poco',
       text: `Tenés ${n} hábitos y venís fiel el ${pc(s.fidelity)} de los días. Hacer menos, pero todos los días, forma más que querer todo.`,
       step: 'Pausá 2 o 3 hábitos de “Lo demás” por un mes y sostené lo esencial.' });
   }
@@ -179,7 +190,7 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
   // descanso: dormís poco
   const sleeps = Array.from({ length: 7 }, (_, i) => metricValue(data, 'sleep', addDays(today, -i))).filter((v): v is number => v !== undefined);
   if (sleeps.length >= 4 && mean(sleeps) < 6.3) {
-    add({ id: 'sleep', icon: '☾', theme: 'descanso', tone: 'warn', weight: 62, title: 'Estás durmiendo poco',
+    add({ id: 'sleep', icon: '☾', theme: 'descanso', tone: 'warn', weight: 62, p: 'noche', title: 'Estás durmiendo poco',
       text: `Esta semana dormiste ${f1(mean(sleeps))} h en promedio. Sin descanso, la disciplina se vuelve pelea.`,
       step: 'Esta semana, una hora fija para acostarte. El descanso también es confiar.' });
   }
@@ -211,14 +222,100 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
 
   // fidelidad alta: confirmar
   if (s.fidelity !== undefined && s.fidelity >= 0.85 && s.days >= 14) {
-    add({ id: 'faithful', icon: '✓', theme: 'fidelidad', tone: 'good', weight: 38, title: 'Fiel en lo poco',
+    add({ id: 'faithful', icon: '✓', theme: 'fidelidad', tone: 'good', weight: 38, p: 'confiable', title: 'Fiel en lo poco',
       text: `Fuiste fiel ${s.faithful} de ${s.days} días. Esto ya no es fuerza de voluntad: es carácter.` });
+  }
+
+  // ---------- gobierno personal ----------
+  if (gov.worst) {
+    const w = gov.worst, h = `${w.habit.emoji} ${w.habit.name}`;
+    const bits = [w.late ? `lo hiciste tarde ${w.late}` : '', w.skipped ? `lo salteaste ${w.skipped}` : '', w.missed ? `no lo hiciste ${w.missed}` : ''].filter(Boolean);
+    add({ id: 'votacion', icon: '⚖', theme: 'disciplina', tone: 'warn', weight: 78, p: 'votacion', title: `${w.habit.name}: lo estás votando cada día`,
+      text: `De ${w.n} veces que tocaba, ${bits.join(', ')}. Cada día lo volvés a decidir según cómo te sentís.`,
+      step: `Decidilo una sola vez: ${h}${w.habit.schedule ? ' a su hora' : ', ponele hora'}. Cuando llegue, no se discute.` });
+  } else if (gov.rate !== undefined && gov.total >= 20 && gov.rate < 0.8) {
+    add({ id: 'distancia', icon: '↔', theme: 'disciplina', tone: gov.rate < 0.6 ? 'warn' : 'info', weight: gov.rate < 0.6 ? 66 : 44, p: 'distancia', title: 'Lo que decidís y lo que hacés',
+      text: `De lo que tocaba ${span2(s.days)}, hiciste a su hora el ${pc(gov.rate)}.${gov.late ? ` ${gov.late} veces lo corriste de horario` : ''}${gov.skipped ? `${gov.late ? ' y' : ''} ${gov.skipped} lo salteaste` : ''}${gov.late || gov.skipped ? '.' : ''}` });
+  }
+
+  // la noche anterior
+  const nights = lateNights(data, today, 14);
+  if (!learning && nights.length >= 3) {
+    const ne = nightEffect(data, today, 28);
+    const ev = ne.after.n >= 2 && ne.other.n >= 3 && ne.other.first / ne.other.n - ne.after.first / ne.after.n >= 0.2
+      ? `Las mañanas después de esas noches, Dios fue primero ${ne.after.first} de ${ne.after.n}; las otras, ${ne.other.first} de ${ne.other.n}.` : undefined;
+    add({ id: 'noche', icon: '☾', theme: 'descanso', tone: 'warn', weight: 74, p: 'noche', title: 'Las noches largas te desordenan',
+      text: `En las últimas dos semanas, ${nights.length} noches pasaste la medianoche.`, evidence: ev,
+      step: 'A las 23:30, celular a cargar fuera del cuarto y examen. A las 00:00, a dormir.' });
+  }
+
+  // rediseñar en vez de ejecutar
+  const edits = recentEdits(data, today, 7);
+  if (s.days >= 10 && edits >= 8) {
+    add({ id: 'rediseno', icon: '✎', theme: 'disciplina', tone: 'warn', weight: 72, p: 'rediseno', title: 'Estás cambiando más de lo que hacés',
+      text: `Esta semana hiciste ${edits} cambios a tus hábitos. Ordenar el sistema se siente como avanzar, pero no lo es.`,
+      step: 'Esta semana, ningún cambio: ejecutá lo que ya tenés.' });
+  }
+
+  // lo que querés evitar
+  for (const f of avoidFalls(data, today, 60)) {
+    const recent = f.dates.filter((d) => d >= addDays(today, -14)).length;
+    const name = f.habit.name;
+    if (recent >= 1) {
+      const ev = [
+        f.dates.length >= 3 && f.night >= f.dates.length * 0.5 ? `${f.night} de ${f.dates.length} caídas fueron de noche.` : '',
+        f.dates.length >= 3 && f.afterLate >= 2 ? `${f.afterLate} vinieron después de acostarte tarde.` : '',
+        f.weekday !== undefined ? `Se repite los ${WEEKDAYS_LONG[f.weekday]}.` : '',
+        f.resisted ? `Y resististe ${f.resisted} ${f.resisted === 1 ? 'vez' : 'veces'} con el botón de tentación.` : '',
+      ].filter(Boolean).join(' ');
+      add({ id: `caida-${f.habit.id}`, icon: '🛡', theme: 'fuerza', tone: recent >= 3 ? 'bad' : 'warn', weight: recent >= 3 ? 86 : 70, p: 'estimulos', title: `${name}: caíste ${recent} ${recent === 1 ? 'vez' : 'veces'}`,
+        text: `En las últimas dos semanas. No es para condenarte: es para ver qué hay alrededor y cortarlo antes.`, evidence: ev || undefined,
+        step: f.night >= 2 || f.afterLate >= 2 ? 'De noche, el celular fuera del cuarto. Y cuando aparezca, tocá “Tentación” antes de decidir.' : 'Cuando aparezca, tocá “Tentación” en Hoy antes de decidir: 10 minutos y la salida.' });
+    } else if (f.resisted >= 3) {
+      add({ id: `resiste-${f.habit.id}`, icon: '🛡', theme: 'fuerza', tone: 'good', weight: 36, p: 'confiable', title: `${name}: estás resistiendo`,
+        text: `Resististe ${f.resisted} veces y no caíste en dos semanas. Fiel es Dios: dio la salida y la tomaste.` });
+    }
+  }
+
+  // vida reactiva: sin arranque a la mañana
+  if (!learning) {
+    const last = Array.from({ length: 14 }, (_, i) => addDays(today, -1 - i));
+    const withM = last.filter((d) => data.rituals?.[d]?.morning);
+    if (withM.length <= 4) {
+      const fOn = withM.map((d) => isFaithful(data, d, gods)).filter((v) => v !== undefined);
+      const fOff = last.filter((d) => !data.rituals?.[d]?.morning).map((d) => isFaithful(data, d, gods)).filter((v) => v !== undefined);
+      const on = fOn.length ? fOn.filter(Boolean).length / fOn.length : undefined, off = fOff.length ? fOff.filter(Boolean).length / fOff.length : undefined;
+      add({ id: 'reactiva', icon: '☀', theme: 'orden', tone: 'info', weight: 47, p: 'deliberada', title: 'El día te lleva a vos',
+        text: `En dos semanas empezaste el día con intención ${withM.length} ${withM.length === 1 ? 'vez' : 'veces'}. Sin eso, el celular y lo urgente deciden por vos.`,
+        evidence: on !== undefined && off !== undefined && fOn.length >= 2 && on - off >= 0.15 ? `Los días que lo hiciste fuiste fiel el ${pc(on)}; los otros, el ${pc(off)}.` : undefined,
+        step: 'Cada mañana, un minuto: “Empezá el día con Dios”, antes de abrir el celular.' });
+    }
+  }
+
+  // castigarse: varias noches anotando lo que falló sin soltarlo
+  const exams = Array.from({ length: 5 }, (_, i) => data.rituals?.[addDays(today, -i)]?.evening).filter(Boolean);
+  const heavy = exams.filter((e) => e!.fell && !e!.surrendered).length;
+  if (heavy >= 3) {
+    add({ id: 'castigo', icon: '♡', theme: 'gracia', tone: 'info', weight: 68, p: 'castigo', title: 'Mirá lo que falló, pero soltalo',
+      text: `${heavy} de tus últimos exámenes anotaste dónde fallaste y no lo entregaste. Reconocerlo está bien; cargarlo, no.`,
+      step: 'Esta noche, después de escribirlo, tocá “Lo entrego”. Y mañana, de nuevo.' });
+  }
+
+  // mi código
+  if (code && code.counted >= 5) {
+    const r = code.kept / code.counted;
+    if (code.run >= 5) add({ id: 'code-run', icon: '✓', theme: 'fidelidad', tone: 'good', weight: 39, p: 'confiable', title: `${code.run} días seguidos con tu código`,
+      text: 'Cuando decidís algo, podés contar con vos. Eso es lo que se está formando.' });
+    else if (r < 0.5) add({ id: 'code-low', icon: '⚖', theme: 'disciplina', tone: 'warn', weight: 76, p: 'gobierno', title: 'Tu código se está cayendo',
+      text: `Lo cumpliste completo ${code.kept} de ${code.counted} días.${code.weakest ? ` El que más se cae: “${code.weakest.item.title}” (${pc(code.weakest.rate)}).` : ''}`,
+      step: code.weakest ? `Esta semana, con todo en uno solo: ${code.weakest.item.title.toLowerCase()}.` : 'Esta semana, menos intensidad: lo mínimo de cada compromiso, todos los días.' });
   }
 
   msgs.sort((a, b) => b.weight - a.weight);
   const step = msgs.find((m) => m.step && m.tone !== 'good');
+  const principle = step?.principle ?? msgs.find((m) => m.principle && m.tone !== 'good')?.principle ?? (stage.n === 1 ? PRINCIPLES.ordinario : PRINCIPLES.gobierno);
 
-  return { learning, days: s.days, stage, progress, pillars, messages: msgs, step, today: todayLine(data, today, msgs), summary: s, orders, ordersWeek };
+  return { learning, days: s.days, stage, progress, pillars, messages: msgs, step, principle, gov, code, today: todayLine(data, today, msgs, stage), summary: s, orders, ordersWeek };
 }
 
 /** El hábito más flojo de esa parte del orden, como paso concreto. */
@@ -233,18 +330,20 @@ function weakestOf(data: AppData, o: Order, today: string): string | undefined {
 }
 
 /** La línea de Hoy: lo que corresponde según el momento. */
-function todayLine(data: AppData, today: string, msgs: GuideMsg[]): Guide['today'] {
+function todayLine(data: AppData, today: string, msgs: GuideMsg[], stage: Stage): Guide['today'] {
   const gods = godHabitsOf(data);
   const g = godDay(data, today, gods);
   const hour = new Date().getHours();
   const y = isFaithful(data, addDays(today, -1), gods);
-  const pick = (theme: Theme, title: string, text: string, tone: Tone = 'info') => ({ theme, title, text, tone, verse: verseFor(theme, today) });
-  if (isRestDay(today)) return pick('descanso', 'Hoy es día de reposo', 'Lo de trabajo y entrenamiento descansa. Hoy: Dios, tu casa y descansar de verdad.');
-  if (g.scheduled && !g.done && hour < 13) return pick('primero', 'Lo primero', `Antes que todo lo demás: ${gods.filter((h) => !isDone(h, entryOf(data.logs, today, h.id), today)).map((h) => h.name).join(' y ')}.`, 'warn');
-  if (y === false && !g.done) return pick('gracia', 'Hoy es un día nuevo', 'Ayer no salió. No hace falta recuperar todo: que no sean dos días seguidos.', 'warn');
-  if (g.first) return pick('fidelidad', 'Dios fue lo primero hoy', msgs[0]?.step && msgs[0].tone !== 'good' ? `Ahora, tu paso de la semana: ${msgs[0].step}` : 'Ahora, lo que sigue con el mismo corazón.', 'good');
-  if (hour >= 19) return pick('examen', 'Se termina el día', 'Antes de dormir, el examen: dar gracias, ver dónde estuvo Dios y entregar lo que falló.');
+  const pick = (theme: Theme, title: string, text: string, tone: Tone = 'info', p?: PrincipleId) =>
+    ({ theme, title, text, tone, principle: p ? PRINCIPLES[p] : undefined, verse: p ? PRINCIPLES[p].verse : verseFor(theme, today) });
   const top = msgs.find((m) => m.tone !== 'good');
-  if (top) return { theme: top.theme, title: top.title, text: top.step ?? top.text, tone: top.tone, verse: top.verse };
-  return pick('fidelidad', 'Fiel en lo poco', 'Lo de hoy, hecho con el corazón. Eso alcanza.');
+  if (isRestDay(today)) return pick('descanso', 'Hoy es día de reposo', 'Lo de trabajo y entrenamiento descansa. Hoy: Dios, tu casa y descansar de verdad.');
+  if (g.scheduled && !g.done && hour < 13) return pick('primero', 'Lo primero', `Antes que todo lo demás: ${gods.filter((h) => !isDone(h, entryOf(data.logs, today, h.id), today)).map((h) => h.name).join(' y ')}.`, 'warn', hour < 9 ? 'deliberada' : undefined);
+  if (y === false && !g.done) return pick('gracia', 'Hoy es un día nuevo', 'Ayer no salió. No hace falta recuperar todo: que no sean dos días seguidos.', 'warn', 'tropiezo');
+  if (hour >= 23 || hour < 4) return pick('descanso', 'Es hora de dormir', 'Examen, celular fuera del cuarto y a dormir. Mañana se gana esta noche.', 'warn', 'noche');
+  if (g.first) return { ...pick('fidelidad', 'Dios fue lo primero hoy', top?.step ? `Ahora, tu paso de la semana: ${top.step}` : 'Ahora, lo que sigue con el mismo corazón.', 'good'), principle: top?.principle };
+  if (hour >= 19) return pick('examen', 'Se termina el día', 'Antes de dormir, el examen: dar gracias, ver dónde estuvo Dios y entregar lo que falló.', 'info', 'noche');
+  if (top) return { theme: top.theme, title: top.title, text: top.step ?? top.text, tone: top.tone, verse: top.verse, principle: top.principle };
+  return pick('fidelidad', 'Fiel en lo poco', 'Lo de hoy, hecho con el corazón. Eso alcanza.', 'info', stage.n === 1 ? 'ordinario' : 'gobierno');
 }

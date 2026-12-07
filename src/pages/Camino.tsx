@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { buildGuide, type Guide, type GuideMsg } from '../lib/guide';
 import { ORDERS, type Order } from '../lib/order';
@@ -6,6 +6,8 @@ import { todayKey, weekStartOf, shortDate, addDays } from '../lib/date';
 import { activeHabits } from '../lib/stats';
 import { isRestDay } from '../lib/rest';
 import { Empty, Seg, toast } from '../components/ui';
+import { LEMA, DOMINIO, type Principle } from '../lib/principles';
+import { CODE_DAYS, CODE_MAX, codeDay, codeStatus, suggestCode } from '../lib/code';
 import { navigate } from '../router';
 import { LifeMap } from './LifeMap';
 import { Coach } from './Coach';
@@ -35,8 +37,26 @@ export function Camino({ tab: initial }: { tab?: string }) {
   );
 }
 
+/** Una palabra (versículo), con ☆ para guardarla. */
 export function Word({ text, refText, small }: { text: string; refText: string; small?: boolean }) {
-  return <blockquote className={`word ${small ? 'small' : ''}`}><span>“{text}”</span><cite>{refText}</cite></blockquote>;
+  return <blockquote className={`word ${small ? 'small' : ''}`}><span>“{text}”</span><cite>{refText} <SaveStar text={text} refText={refText} /></cite></blockquote>;
+}
+
+function SaveStar({ text, refText }: { text: string; refText: string }) {
+  const saved = useStore((s) => s.settings.saved);
+  const setSettings = useStore((s) => s.setSettings);
+  const on = !!saved?.some((x) => x.text === text);
+  const toggle = () => {
+    const cur = saved ?? [];
+    setSettings({ saved: on ? cur.filter((x) => x.text !== text) : [...cur, { text, ref: refText }].slice(-30) });
+    if (!on) toast('Guardada en tus frases', '★');
+  };
+  return <button className={`save-star ${on ? 'on' : ''}`} onClick={toggle} aria-label={on ? 'Quitar de tus frases' : 'Guardar esta frase'} title={on ? 'Quitar de tus frases' : 'Guardar esta frase'}>{on ? '★' : '☆'}</button>;
+}
+
+/** Un principio de gobierno personal. */
+export function PrincipleLine({ p, small }: { p: Principle; small?: boolean }) {
+  return <div className={`principle-line ${small ? 'small-p' : ''}`}><span>{p.text}</span> <SaveStar text={p.text} refText={p.verse.ref} /></div>;
 }
 
 function Msg({ m }: { m: GuideMsg }) {
@@ -46,10 +66,11 @@ function Msg({ m }: { m: GuideMsg }) {
       <div className="gm-ico" aria-hidden="true">{m.icon}</div>
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="gm-title">{m.title}</div>
+        {m.principle && <div className="gm-principle">{m.principle.text}</div>}
         <div className="small">{m.text}</div>
         {m.evidence && <div className="small gm-evidence">{m.evidence}</div>}
         {m.step && <div className="gm-step">→ {m.step}</div>}
-        <button className="linkbtn tiny" onClick={() => setOpen((v) => !v)}>{open ? 'Ocultar la palabra' : 'Una palabra para esto'}</button>
+        <button className="linkbtn tiny" onClick={() => setOpen((v) => !v)}>{open ? 'Ocultar la palabra' : 'La Palabra para esto'}</button>
         {open && <Word text={m.verse.text} refText={m.verse.ref} small />}
       </div>
     </div>
@@ -112,6 +133,7 @@ function GuideView() {
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div className="small" style={{ opacity: .75 }}>Hacia dónde vas</div>
           <div className="serif camino-goal">Un hombre disciplinado, con el orden de Dios en su vida.</div>
+          <div className="camino-lema">{LEMA.text}</div>
           <div className="stations" role="img" aria-label={`Etapa ${g.stage.n} de 4: ${g.stage.name}`}>
             {['Empezando', 'Formándote', 'Afirmándote', 'Fiel en lo poco'].map((n, i) => (
               <div key={n} className={`station ${i + 1 < g.stage.n ? 'past' : i + 1 === g.stage.n ? 'now' : ''}`}><span className="dot" /><span className="tiny">{n}</span></div>
@@ -133,14 +155,18 @@ function GuideView() {
         ))}
       </div>
 
-      {g.step?.step && (
-        <section className="card week-step">
-          <div className="eyebrow">Tu paso de esta semana</div>
+      <section className="card week-step">
+        <div className="eyebrow">Tu principio de esta semana</div>
+        <PrincipleLine p={g.principle} />
+        {g.step?.step && <>
+          <div className="eyebrow" style={{ marginTop: 6 }}>Tu paso</div>
           <div className="ws-text">{g.step.step}</div>
           <div className="tiny muted">Porque: {g.step.title.toLowerCase()}.</div>
-          <Word text={g.step.verse.text} refText={g.step.verse.ref} small />
-        </section>
-      )}
+        </>}
+        <Word text={g.principle.verse.text} refText={g.principle.verse.ref} small />
+      </section>
+
+      <CodeSection />
       {lastWeek?.focus && <div className="card soft small">Tu decisión de la semana pasada: <b>{lastWeek.focus}</b></div>}
 
       <div className="grid g2">
@@ -162,10 +188,89 @@ function GuideView() {
           {showWeekly && <WeeklyExam />}
         </div>
       </div>
+      <SavedPhrases />
       <p className="tiny muted">
-        Cómo se calcula: <b>Dios primero</b> = la oración fue lo primero que tildaste ese día (si lo cargás más tarde, ese día no cuenta). <b>Día fiel</b> = hiciste lo de Dios y tus no negociables.
-        <b> Volver</b> = cuántos días tardás en tener un día fiel después de caer. <b>Orden</b> = cumplimiento de tu casa, tu cuerpo y tu trabajo. La guía compara tus últimas 4 semanas con las anteriores.
+        Cómo se calcula: <b>Dios primero</b> = la oración fue lo primero que tildaste ese día (si lo cargás más tarde, ese día no cuenta). <b>Día fiel</b> = tu código completo (sin código: lo de Dios y tus no negociables).
+        <b> Volver</b> = cuántos días tardás en tener un día fiel después de caer. <b>Gobierno personal</b> = de lo que tocaba, lo que hiciste a su hora (dentro de su horario, o a la mañana/tarde si es de la mañana/tarde), sin saltearlo. <b>Noches largas</b> = algo cargado después de las 00:00.
+        La guía compara tus últimas 4 semanas con las anteriores.
       </p>
     </div>
+  );
+}
+
+function SavedPhrases() {
+  const saved = useStore((s) => s.settings.saved) ?? [];
+  if (!saved.length) return null;
+  return (
+    <section className="card">
+      <div className="card-head"><div><h3 className="h3">Tus frases</h3><span className="sub">Las que guardaste con ☆ · vuelven en Hoy</span></div></div>
+      <div className="col" style={{ gap: 10 }}>{[...saved].reverse().map((x) => <Word key={x.text} text={x.text} refText={x.ref} small />)}</div>
+    </section>
+  );
+}
+
+/** Mi código: armarlo (con tus hábitos) y verlo durante los 30 días. */
+export function CodeSection() {
+  const data = useStore();
+  const setSettings = useStore((s) => s.setSettings);
+  const addHabit = useStore((s) => s.addHabit);
+  const today = todayKey();
+  const st = useMemo(() => codeStatus(data, today), [data, today]);
+  const sugg = useMemo(() => suggestCode(data), [data]);
+  const [pick, setPick] = useState<string[]>(() => sugg.map((x) => x.key));
+  const [editing, setEditing] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (location.hash.endsWith('codigo')) setTimeout(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); }, []);
+  const names = (ids: string[]) => ids.map((id) => data.habits.find((h) => h.id === id)?.name).filter(Boolean).join(', ');
+
+  if (st && !editing) {
+    const d = codeDay(data, today, st.code);
+    const done = st.dayN > st.code.days;
+    return (
+      <section className="card code-card" ref={ref}>
+        <div className="card-head">
+          <div><h3 className="h3">Mi código</h3><span className="sub">{done ? `${st.code.days} días cumplidos` : `Día ${st.dayN} de ${st.code.days}`} · completo {st.kept} de {st.counted} días{st.run >= 2 ? ` · ${st.run} seguidos` : ''}</span></div>
+        </div>
+        <ol className="code-list">
+          {d?.items.map((it) => <li key={it.item.key} className={!it.scheduled ? 'off' : it.done ? 'ok' : ''}><span className="cl-mark" aria-hidden="true">{!it.scheduled ? '–' : it.done ? '✓' : '○'}</span><span>{it.item.title}</span></li>)}
+        </ol>
+        <Word text={DOMINIO.text} refText={DOMINIO.ref} small />
+        {st.locked
+          ? <p className="tiny muted" style={{ margin: '8px 0 0' }}>No se cambia hasta el {shortDate(st.unlockOn)}: lo decidiste una vez, no se vota de nuevo cada día.</p>
+          : <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+              <button className="btn primary sm" onClick={() => { setSettings({ code: { ...st.code, from: today, days: CODE_DAYS } }); toast('30 días más', '✓'); }}>Renovar 30 días</button>
+              <button className="btn sm" onClick={() => setEditing(true)}>Revisar el código</button>
+            </div>}
+      </section>
+    );
+  }
+
+  const start = () => {
+    const items = sugg.filter((x) => pick.includes(x.key)).slice(0, CODE_MAX).map((x) => ({ key: x.key, title: x.title, short: x.short, habitIds: x.create ? [addHabit(x.create)] : x.habitIds }));
+    if (!items.length) return;
+    setSettings({ code: { items, from: today, days: CODE_DAYS } });
+    setEditing(false);
+    toast('Tu código empieza hoy. 30 días', '✓');
+  };
+  return (
+    <section className="card code-card" ref={ref}>
+      <div className="card-head"><div><h3 className="h3">Tu código de disciplina</h3><span className="sub">Hasta {CODE_MAX} compromisos, por {CODE_DAYS} días. Definen tu día fiel.</span></div></div>
+      <p className="small muted" style={{ marginTop: 0 }}>No son 30 hábitos: es una estructura básica. Lo que ya tenés cuenta; lo que falta, lo creo yo.</p>
+      <div className="col" style={{ gap: 8 }}>
+        {sugg.map((x) => {
+          const on = pick.includes(x.key);
+          return (
+            <button key={x.key} className={`rit-option ${on ? 'on' : ''}`} onClick={() => setPick((p) => (on ? p.filter((k) => k !== x.key) : [...p, x.key]))}>
+              <span className="rit-radio code-check" aria-hidden="true" />
+              <span className="grow"><b className="small">{x.title}</b><span className="tiny muted">{x.create ? `Se crea: ${x.create.emoji} ${x.create.name}` : `Con: ${names(x.habitIds)}`}</span></span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+        <button className="btn primary" disabled={!pick.length} onClick={start}>Empezar mi código · {CODE_DAYS} días</button>
+        {editing && <button className="btn" onClick={() => setEditing(false)}>Cancelar</button>}
+      </div>
+    </section>
   );
 }

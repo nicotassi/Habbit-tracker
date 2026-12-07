@@ -8,6 +8,7 @@ import { restingHabits } from './lib/order';
 import { faithSummary } from './lib/faith';
 import { NavIcon } from './components/NavIcon';
 import { Camino } from './pages/Camino';
+import { Tentacion } from './pages/Tentacion';
 import { todayKey } from './lib/date';
 import { Bar, BrandMark, chime, Dialogs, toast, Toasts } from './components/ui';
 import { checkTimer, PHASE_LABEL, phaseMinutes, secondsLeft, setFinishListener, useTimer } from './lib/timer';
@@ -234,13 +235,14 @@ function App() {
       case 'mapa': return <LifeMap />;
       case 'camino': return <Camino tab={route[1]} />;
       case 'examen': return <Ritual part="evening" />;
+      case 'tentacion': return <Tentacion />;
       case 'dia': return <Day />;
       case 'today': return <Today />;
       case 'ritual': return <Ritual part={route[1] === 'evening' ? 'evening' : 'morning'} />;
       default: return <Start />;
     }
   })();
-  const active = page === 'habit' ? 'habits' : page === 'ritual' || page === 'today' || page === 'dia' ? 'inicio' : ['coach', 'analytics', 'mapa', 'roles'].includes(page) ? 'camino' : page;
+  const active = page === 'habit' ? 'habits' : page === 'ritual' || page === 'today' || page === 'dia' || page === 'tentacion' ? 'inicio' : ['coach', 'analytics', 'mapa', 'roles'].includes(page) ? 'camino' : page;
   const go = (id: string) => { setMore(false); navigate(id); };
 
   return (

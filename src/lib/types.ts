@@ -180,7 +180,18 @@ export interface Settings {
   /** día de reposo (0 = domingo … 6 = sábado; null = sin día de reposo) y desde cuándo vale */
   restDay?: number | null;
   restFrom?: string;
+  /** mi código: hasta 6 compromisos que definen el día fiel, fijos por un período (30 días) */
+  code?: DisciplineCode;
+  /** frases y versículos que guardaste */
+  saved?: { text: string; ref: string }[];
+  /** momentos de tentación: resistí (ok) o caí */
+  urges?: { at: number; h?: string; r: 'ok' | 'fell' }[];
+  /** días en que cambiaste tus hábitos (crear, editar, borrar) */
+  editLog?: string[];
 }
+
+export interface CodeItem { key: string; title: string; short?: string; habitIds: string[] }
+export interface DisciplineCode { items: CodeItem[]; from: string; days: number }
 
 /** Arranque y cierre del día (rituales de 30 segundos). */
 export interface RitualDay {

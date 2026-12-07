@@ -34,6 +34,14 @@ Para ver todos los análisis funcionando enseguida: **Ajustes → Cargar demo** 
 - **Tu paso de esta semana**, tu orden de las últimas dos semanas y de esta semana, y el **examen de la semana** en el día de reposo.
 - También adentro: el **Mapa** de tu vida, el **Análisis** (Cómo vas) y los **Números**.
 
+**Mi código** (Camino y Hoy): hasta 6 compromisos básicos por 30 días que definen tu día fiel. Se arma con un toque usando tus hábitos (lo que falta se crea): horario de dormir y levantarte, cama y orden, Dios primero, entrenar según lo planificado, trabajo antes del entretenimiento y pureza. Durante los 30 días no se cambia (“no se vota de nuevo cada día”).
+
+**Gobierno personal**: el cuarto pilar mide si hacés lo que decidiste cuando lo decidiste (a su horario, sin saltearlo). La guía detecta el hábito que más “votás” cada día, las noches largas (algo cargado después de las 00:00) y cómo afectan la mañana, las caídas en lo que querés evitar (de noche, después de acostarte tarde, el día de la semana), cuando cambiás tus hábitos más de lo que los hacés, y cuando te castigás en el examen sin soltarlo.
+
+**Principios**: frases de gobierno personal (“Menos intensidad, más gobierno personal”, “No sometas cada compromiso a una nueva votación”, “El día siguiente empieza la noche anterior”, “Un tropiezo no es permiso para volver atrás”…), cada una con su versículo. Aparecen en Hoy y en la guía cuando tus datos muestran que te hacen falta, y hay un principio de la semana. Con ☆ guardás frases y versículos: vuelven en Hoy los días tranquilos.
+
+**Tentación** (en Hoy, si tenés hábitos de evitar): 10 minutos con respiración, 1 Corintios 10:13 y salidas concretas. “Resistí” lo suma a los hitos de dominio propio; “Caí” lo anota sin condena y te devuelve al día.
+
 **Día de reposo** (domingo por defecto, se cambia en Ajustes): los hábitos de trabajo y entrenamiento descansan y no cuentan como fallados; Dios, tu casa y los no negociables siguen.
 
 **Hitos de fidelidad** (en lugar de XP, niveles y confeti): 7/21/40/100/365 días fieles, días seguidos, “Primero, Dios”, volver al día siguiente y exámenes.

@@ -15,7 +15,8 @@ import { godDay, godHabitsOf } from '../lib/faith';
 import { buildGuide } from '../lib/guide';
 import { isRestDay } from '../lib/rest';
 import { activeHabits } from '../lib/stats';
-import { Word } from './Camino';
+import { PrincipleLine, Word } from './Camino';
+import { codeDay, codeStatus, shortOf } from '../lib/code';
 
 function Reasons({ item }: { item: PlanItem }) {
   const rs = item.reasons.filter((r) => r.icon !== '🔒');
@@ -48,6 +49,13 @@ export function Start() {
   const rest = isRestDay(today);
   const gods = godHabitsOf(data);
   const g = godDay(data, today, gods);
+  const code = codeStatus(data, today);
+  const cday = code ? codeDay(data, today, code.code) : undefined;
+  const hasAvoid = activeHabits(data).some((h) => h.kind === 'avoid');
+  const saved = data.settings.saved ?? [];
+  // en un día tranquilo, vuelve una de tus frases guardadas
+  const quiet = !guide.today.principle && guide.today.tone !== 'warn' && guide.today.tone !== 'bad' && saved.length > 0;
+  const word = quiet ? saved[[...today].reduce((a, c) => a + c.charCodeAt(0), 0) % saved.length] : { text: guide.today.verse.text, ref: guide.today.verse.ref };
 
   if (!activeHabits(data).length) {
     return (
@@ -77,7 +85,8 @@ export function Start() {
       <section className={`hoy-hero ${guide.today.tone}`}>
         <div className="hh-kicker">{guide.today.title}</div>
         <div className="hh-text">{guide.today.text}</div>
-        <Word text={guide.today.verse.text} refText={guide.today.verse.ref} />
+        {guide.today.principle && <PrincipleLine p={guide.today.principle} small />}
+        <Word text={word.text} refText={word.ref} />
         <div className="hh-foot">
           <span>{plan.progress.done} de {plan.progress.total} hechos</span>
           <span className="hh-bar"><span style={{ width: `${Math.round(pct * 100)}%` }} /></span>
@@ -121,6 +130,29 @@ export function Start() {
         )}
         {godDone && !g.first && gods.length > 0 && <p className="tiny db-note">Mañana, que sea lo primero: antes del celular y de todo lo demás.</p>}
       </section>
+
+      {code && cday ? (
+        <button className="code-mini" onClick={() => navigate('camino/codigo')}>
+          <div className="row between" style={{ gap: 8 }}>
+            <span className="cmn-title">Mi código</span>
+            <span className="tiny muted">{code.dayN > code.code.days ? `${code.code.days} días cumplidos` : `día ${code.dayN} de ${code.code.days}`} · hoy {cday.done}/{cday.scheduled}</span>
+          </div>
+          <div className="cmn-items">
+            {cday.items.map((it) => <span key={it.item.key} className={`cmn-i ${!it.scheduled ? 'off' : it.done ? 'ok' : ''}`} title={it.item.title}>{!it.scheduled ? '–' : it.done ? '✓' : '○'} {shortOf(it.item)}</span>)}
+          </div>
+        </button>
+      ) : (
+        <button className="code-mini empty" onClick={() => navigate('camino/codigo')}>
+          <span className="cmn-title">Armá tu código de 30 días</span>
+          <span className="small muted">6 compromisos básicos, con tus hábitos. Un toque. ›</span>
+        </button>
+      )}
+
+      {hasAvoid && (
+        <button className="tempt-btn" onClick={() => navigate('tentacion')}>
+          <span aria-hidden="true">🛡</span><span className="grow"><b>¿En tentación?</b> <span className="muted">Pará antes de decidir</span></span><span aria-hidden="true">›</span>
+        </button>
+      )}
 
       {rest && (
         <div className="rest-banner">
