@@ -9,6 +9,7 @@ import { activeHabits, countsForDay, dayStats, entryOf, isDone, isScheduled, mea
 import { addDays, range, todayKey, weekStartOf } from './date';
 import { METRICS, metricValue, type MetricKey } from './coach';
 import { effectiveTimeOfDay } from './schedule';
+import { peopleOf } from './people';
 
 export type Domain = 'sueno' | 'cuerpo' | 'espiritu' | 'vinculos' | 'nutricion' | 'digital' | 'vicios' | 'trabajo' | 'aprendizaje' | 'disfrute' | 'finanzas' | 'orden' | 'otro';
 
@@ -55,8 +56,15 @@ const BY_NAME: [RegExp, Domain][] = [
   [/orden|limpi|lavar|cama|casa/i, 'orden'],
 ];
 
-/** El tipo de hábito: primero según tu categoría (la elegiste vos), si no, por el nombre. */
+/** El tipo de hábito. Si lo hacés con alguien (tu esposa, tus hijos, un amigo), es primero un vínculo;
+ *  si no, según tu categoría (la elegiste vos) y, si no hay, por el nombre. */
 export function domainOf(h: Habit): Domain {
+  if (h.kind !== 'avoid' && peopleOf(h).length) return 'vinculos';
+  return activityOf(h);
+}
+
+/** La actividad en sí, sin mirar con quién (entrenar con Benja → cuerpo). */
+export function activityOf(h: Habit): Domain {
   if (h.category && !/^general$/i.test(h.category)) for (const [re, d] of BY_CATEGORY) if (re.test(h.category)) return d;
   for (const [re, d] of BY_NAME) if (re.test(h.name)) return d;
   return h.kind === 'avoid' ? 'vicios' : 'otro';

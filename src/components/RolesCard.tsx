@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../lib/store';
 import type { CSSProperties } from 'react';
-import { neglectedRoles, rolesCompare, rolesReport, type RoleReport } from '../lib/roles';
+import { rolesCompare, rolesInsights, rolesReport, type RoleReport } from '../lib/roles';
 import { todayKey } from '../lib/date';
 import { navigate } from '../router';
 
@@ -26,10 +26,10 @@ export function RolesSummary({ which = 'now', style }: { which?: 'now' | 'last';
   const today = todayKey();
   const reports = useMemo(() => rolesReport(data, today), [data, today]);
   if (reports.length < 2) return null;
-  const alerts = neglectedRoles(reports);
+  const alerts = rolesInsights(data, today).filter((x) => x.tone !== 'good');
   const sentence = rolesCompare(reports, which);
   return (
-    <button className="card roles-summary" style={style} onClick={() => navigate('roles')}>
+    <button className="card roles-summary" style={style} onClick={() => navigate('camino/roles')}>
       <div className="card-head" style={{ marginBottom: 8 }}><div><h3 className="h3">🎭 Tus roles</h3>{sentence && <span className="sub">{sentence}</span>}</div><span className="muted" aria-hidden="true">›</span></div>
       <div className="col" style={{ gap: 6 }}>
         {reports.map((r) => {
@@ -43,7 +43,7 @@ export function RolesSummary({ which = 'now', style }: { which?: 'now' | 'last';
           );
         })}
       </div>
-      {alerts[0] && <div className="coach-note warn" style={{ marginTop: 10 }}><span className="cn-ico">⚠️</span><div className="small">{alerts[0].text}</div></div>}
+      {alerts[0] && <div className={`coach-note ${alerts[0].tone}`} style={{ marginTop: 10 }}><span className="cn-ico">{alerts[0].icon}</span><div className="small"><b>{alerts[0].title}.</b> {alerts[0].text}</div></div>}
     </button>
   );
 }

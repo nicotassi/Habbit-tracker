@@ -1303,3 +1303,11 @@ button.mode-chip { cursor: pointer; }
 .tempt-ways .chip { white-space: normal; text-align: left; }
 .principle-note { font-size: 13px; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border-left: 3px solid var(--gold); margin-bottom: 14px; }
 .principle-note b { color: var(--ink); font-weight: 600; }
+.person-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.person-row:last-child { border-bottom: 0; }
+.pr-since { font-weight: 600; color: var(--good); }
+.pr-since.late { color: var(--bad); }
+.camino .page-head .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.camino .page-head .seg::-webkit-scrollbar { display: none; }
+.camino .page-head .seg button { flex-shrink: 0; }
+@media (max-width: 400px) { .camino .page-head .seg button { padding: 6px 10px; } }

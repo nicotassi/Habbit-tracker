@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { activeHabits } from '../lib/stats';
 import { shortDate, todayKey } from '../lib/date';
-import { neglectedRoles, rolesCompare, rolesReport, rolesSentence, type RoleReport } from '../lib/roles';
+import { peopleStats, rolesCompare, rolesInsights, rolesReport, rolesSentence, type RoleReport } from '../lib/roles';
+import { peopleOf } from '../lib/people';
 import { RoleSpark, roleTone } from '../components/RolesCard';
 import { Empty, Ring } from '../components/ui';
 import { navigate } from '../router';
@@ -25,7 +26,7 @@ function RoleCard({ r, warn }: { r: RoleReport; warn?: string }) {
             <b className="role-pct" style={{ color: roleTone(r.now.rate) }}>{pct(r.now.rate)}</b>
           </div>
           <div className="tiny muted">
-            {r.now.habits.length ? `Esta semana · ${r.now.habits.length} ${r.now.habits.length === 1 ? 'hábito' : 'hábitos'}` : 'Ningún hábito suma a este rol todavía'}
+            {r.now.habits.length ? `Esta semana · ${r.now.days} de ${r.now.span} ${r.now.span === 1 ? 'día' : 'días'} viviéndolo` : 'Ningún hábito suma a este rol todavía'}
             {last !== undefined && ` · la anterior ${pct(last)}`}
             {TREND[r.trend] && <span className={r.trend === 'up' ? 'delta-up' : r.trend === 'down' ? 'delta-down' : ''}> · {TREND[r.trend]}</span>}
           </div>
@@ -43,7 +44,7 @@ function RoleCard({ r, warn }: { r: RoleReport; warn?: string }) {
             <div className="col" style={{ gap: 6, marginTop: 6 }}>
               {[...r.now.habits].sort((a, b) => b.rate - a.rate).map((x) => (
                 <button key={x.habit.id} className="role-habit" onClick={() => navigate(`habit-${x.habit.id}`)}>
-                  <span className="small grow" style={{ minWidth: 0, textAlign: 'left' }}>{x.habit.emoji} {x.habit.name}{x.habit.nonNegotiable && <span className="tiny muted"> ×2</span>}</span>
+                  <span className="small grow" style={{ minWidth: 0, textAlign: 'left' }}>{x.habit.emoji} {x.habit.name}{x.habit.nonNegotiable && <span className="tiny muted"> ×2</span>}{x.weight < 1 && <span className="tiny muted"> · también suma (½){peopleOf(x.habit)[0] ? `, es sobre todo con ${peopleOf(x.habit)[0].name}` : ''}</span>}</span>
                   <span className="tiny muted">{x.done}/{x.expected}</span>
                   <b className="small" style={{ color: roleTone(x.rate), minWidth: 38, textAlign: 'right' }}>{pct(x.rate)}</b>
                 </button>
@@ -60,7 +61,8 @@ export function Roles() {
   const data = useStore();
   const today = todayKey();
   const reports = useMemo(() => rolesReport(data, today), [data, today]);
-  const alerts = useMemo(() => neglectedRoles(reports), [reports]);
+  const insights = useMemo(() => rolesInsights(data, today), [data, today]);
+  const people = useMemo(() => peopleStats(data, today), [data, today]);
 
   const head = (
     <div className="page-head">
@@ -75,7 +77,7 @@ export function Roles() {
   const compare = rolesCompare(reports, 'now');
   const sentence = rolesSentence(reports, 'now');
   const lastSentence = rolesCompare(reports, 'last');
-  const warnOf = (id: string) => alerts.find((a) => a.r.role.id === id)?.text;
+  const warnOf = (id: string) => insights.find((a) => a.id === `desc-${id}` || a.id === `presencia-${id}`)?.text;
   const sorted = [...reports].sort((a, b) => (b.now.rate ?? -1) - (a.now.rate ?? -1));
   const weakest = [...reports].filter((r) => r.now.rate !== undefined).sort((a, b) => a.now.rate! - b.now.rate!)[0];
   const lift = weakest?.now.habits.find((x) => x.rate < 1);
@@ -94,17 +96,35 @@ export function Roles() {
           )}
         </div>
       </div>
-      {alerts.length > 0 && (
+      {insights.length > 0 && (
         <div className="card" style={{ marginBottom: 16 }}>
-          <div className="card-head"><div><h3 className="h3">⚠️ Roles descuidados</h3><span className="sub">Varias semanas seguidas por debajo del 50%</span></div></div>
-          <div className="col" style={{ gap: 8 }}>{alerts.map((a) => <div key={a.r.role.id} className="coach-note warn"><span className="cn-ico">{a.r.role.emoji}</span><div className="small">{a.text}</div></div>)}</div>
+          <div className="card-head"><div><h3 className="h3">Lo que veo en tus roles</h3><span className="sub">El orden, las personas, y lo que se pisa</span></div></div>
+          <div className="col" style={{ gap: 8 }}>{insights.map((a) => (
+            <div key={a.id} className={`coach-note ${a.tone}`}><span className="cn-ico">{a.icon}</span><div className="small"><b>{a.title}.</b> {a.text}
+              {a.habit && a.tone !== 'good' && <> <button className="linkbtn" onClick={() => navigate(`habit-${a.habit!.id}`)}>{a.habit.emoji} {a.habit.name} ›</button></>}</div></div>
+          ))}</div>
+        </div>
+      )}
+      {people.length > 0 && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div className="card-head"><div><h3 className="h3">Con quién</h3><span className="sub">Días con algo hecho con cada uno</span></div></div>
+          <div className="col" style={{ gap: 8 }}>
+            {people.map((p) => (
+              <div key={p.person.key} className="person-row">
+                <span className="small grow" style={{ minWidth: 0 }}><b>{p.person.name}</b> <span className="tiny muted">{p.habits.map((h) => h.name).join(', ')}</span></span>
+                <span className="tiny muted pr-n">{p.last7} en 7 días · {p.last28} en 28</span>
+                <span className={`tiny pr-since ${p.since !== undefined && p.since >= 7 ? 'late' : ''}`}>{p.since === undefined ? 'todavía no' : p.since === 0 ? 'hoy' : p.since === 1 ? 'ayer' : `hace ${p.since} d`}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
       <div className="grid g2">
         {sorted.map((r) => <RoleCard key={r.role.id} r={r} warn={warnOf(r.role.id)} />)}
       </div>
       <p className="tiny muted" style={{ marginTop: 16 }}>
-        Los roles salen solos de tus hábitos, por su categoría y su nombre (no tenés que configurar nada): un hábito nuevo se suma solo.
+        Los roles salen solos de tus hábitos, por su nombre y su categoría (no tenés que configurar nada). Lo que hacés con alguien cuenta primero para tu rol con esa persona:
+        “Entrenar Benja” es de Padre y también suma (la mitad) a Atleta. Lo que hacés “con tus hijos” cuenta para cada uno.
         El % de un rol es cuánto cumpliste los hábitos que le suman esta semana (hasta hoy). Los no negociables pesan el doble.
         Los de “X veces por semana” se miden contra lo esperable a esta altura de la semana, y lo que hacés de más en días que no te tocaban también suma.
       </p>

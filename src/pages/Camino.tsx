@@ -10,11 +10,12 @@ import { LEMA, DOMINIO, type Principle } from '../lib/principles';
 import { CODE_DAYS, CODE_MAX, codeDay, codeStatus, suggestCode } from '../lib/code';
 import { navigate } from '../router';
 import { LifeMap } from './LifeMap';
+import { Roles } from './Roles';
 import { Coach } from './Coach';
 import { Analytics } from './Analytics';
 
-type Tab = 'guia' | 'mapa' | 'analisis' | 'numeros';
-const TABS: { v: Tab; l: string }[] = [{ v: 'guia', l: 'Guía' }, { v: 'mapa', l: 'Mapa' }, { v: 'analisis', l: 'Análisis' }, { v: 'numeros', l: 'Números' }];
+type Tab = 'guia' | 'roles' | 'mapa' | 'analisis' | 'numeros';
+const TABS: { v: Tab; l: string }[] = [{ v: 'guia', l: 'Guía' }, { v: 'roles', l: 'Roles' }, { v: 'mapa', l: 'Mapa' }, { v: 'analisis', l: 'Análisis' }, { v: 'numeros', l: 'Números' }];
 
 const pct = (v?: number) => (v === undefined ? '–' : `${Math.round(v * 100)}%`);
 const tone = (v?: number) => (v === undefined ? 'var(--line-2)' : v >= 0.75 ? 'var(--good)' : v >= 0.5 ? 'var(--warn)' : 'var(--bad)');
@@ -30,6 +31,7 @@ export function Camino({ tab: initial }: { tab?: string }) {
         <Seg value={tab} onChange={setTab} options={TABS} />
       </div>
       {tab === 'guia' && <GuideView />}
+      {tab === 'roles' && <div className="embedded"><Roles /></div>}
       {tab === 'mapa' && <div className="embedded"><LifeMap /></div>}
       {tab === 'analisis' && <div className="embedded"><Coach /></div>}
       {tab === 'numeros' && <div className="embedded"><Analytics /></div>}

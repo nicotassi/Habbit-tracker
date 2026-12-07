@@ -30,7 +30,6 @@ import { Goals } from './pages/Goals';
 import { Achievements } from './pages/Achievements';
 import { Settings } from './pages/Settings';
 import { Coach } from './pages/Coach';
-import { Roles } from './pages/Roles';
 import { LifeMap } from './pages/LifeMap';
 import { Day } from './pages/Day';
 import { Start } from './pages/Start';
@@ -231,7 +230,7 @@ function App() {
       case 'achievements': return <Achievements />;
       case 'ajustes': return <Settings />;
       case 'coach': return <Coach />;
-      case 'roles': return <Roles />;
+      case 'roles': return <Camino tab="roles" />;
       case 'mapa': return <LifeMap />;
       case 'camino': return <Camino tab={route[1]} />;
       case 'examen': return <Ritual part="evening" />;

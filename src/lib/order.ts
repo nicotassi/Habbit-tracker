@@ -2,6 +2,7 @@
 // Cada hábito se ubica solo (por su categoría y su nombre), sin configurar nada.
 import type { AppData, Habit } from './types';
 import { domainOf } from './impact';
+import { peopleOf } from './people';
 import { activeHabits } from './stats';
 
 export type Order = 'dios' | 'casa' | 'cuerpo' | 'trabajo' | 'resto';
@@ -23,6 +24,8 @@ export function orderOf(h: Habit): Order {
   const d = domainOf(h);
   if (FAITH.test(`${h.category} ${h.name}`)) return 'dios';
   if (d === 'espiritu') return 'cuerpo'; // meditar, respirar, diario: dominio propio
+  const ps = peopleOf(h);
+  if (ps.length && ps.every((p) => p.relation === 'amigo')) return 'resto';
   if (d === 'vinculos' || /famil/i.test(h.category) || HOME.test(h.name)) return 'casa';
   if (d === 'cuerpo' || d === 'sueno' || d === 'nutricion' || d === 'vicios' || d === 'digital') return 'cuerpo';
   if (d === 'trabajo' || d === 'aprendizaje' || d === 'finanzas' || d === 'orden') return 'trabajo';

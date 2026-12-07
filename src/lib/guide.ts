@@ -12,6 +12,7 @@ import { verseFor, type Theme, type Verse } from './verses';
 import { PRINCIPLES, type Principle, type PrincipleId } from './principles';
 import { avoidFalls, governance, lateNights, nightEffect, recentEdits, type Governance } from './governance';
 import { codeStatus, type CodeStatus } from './code';
+import { rolesInsights } from './roles';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'info';
 export interface GuideMsg {
@@ -309,6 +310,15 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
     else if (r < 0.5) add({ id: 'code-low', icon: '⚖', theme: 'disciplina', tone: 'warn', weight: 76, p: 'gobierno', title: 'Tu código se está cayendo',
       text: `Lo cumpliste completo ${code.kept} de ${code.counted} días.${code.weakest ? ` El que más se cae: “${code.weakest.item.title}” (${pc(code.weakest.rate)}).` : ''}`,
       step: code.weakest ? `Esta semana, con todo en uno solo: ${code.weakest.item.title.toLowerCase()}.` : 'Esta semana, menos intensidad: lo mínimo de cada compromiso, todos los días.' });
+  }
+
+  // tus roles y las personas de tu casa
+  if (!learning) {
+    for (const ri of rolesInsights(data, today).filter((x) => x.tone !== 'info').slice(0, 3)) {
+      if (ri.id === 'orden' && msgs.some((m) => m.id === 'inverted')) continue;
+      add({ id: `rol-${ri.id}`, icon: ri.icon, theme: ri.id === 'animo' ? 'gratitud' : 'casa', tone: ri.tone, weight: ri.weight - 4, title: ri.title, text: ri.text,
+        step: ri.habit && ri.tone !== 'good' ? `Esta semana, ${ri.habit.emoji} ${ri.habit.name}: ponele día y hora.` : undefined });
+    }
   }
 
   msgs.sort((a, b) => b.weight - a.weight);
