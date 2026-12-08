@@ -42,11 +42,11 @@ function RoleCard({ r, warn }: { r: RoleReport; warn?: string }) {
           <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => setOpen((v) => !v)}>{open ? 'Ocultar hábitos' : 'Ver qué suma'}</button>
           {open && (
             <div className="col" style={{ gap: 6, marginTop: 6 }}>
-              {[...r.now.habits].sort((a, b) => b.rate - a.rate).map((x) => (
+              {[...r.now.habits].sort((a, b) => Number(!!a.early) - Number(!!b.early) || b.rate - a.rate).map((x) => (
                 <button key={x.habit.id} className="role-habit" onClick={() => navigate(`habit-${x.habit.id}`)}>
                   <span className="small grow" style={{ minWidth: 0, textAlign: 'left' }}>{x.habit.emoji} {x.habit.name}{x.habit.nonNegotiable && <span className="tiny muted"> ×2</span>}{x.weight < 1 && <span className="tiny muted"> · también suma (½){peopleOf(x.habit)[0] ? `, es sobre todo con ${peopleOf(x.habit)[0].name}` : ''}</span>}</span>
-                  <span className="tiny muted">{x.done}/{x.expected}</span>
-                  <b className="small" style={{ color: roleTone(x.rate), minWidth: 38, textAlign: 'right' }}>{pct(x.rate)}</b>
+                  <span className="tiny muted">{x.early ? 'todavía no toca' : `${x.done}/${x.expected}`}</span>
+                  <b className="small" style={{ color: x.early ? 'var(--ink-3)' : roleTone(x.rate), minWidth: 38, textAlign: 'right' }}>{x.early ? '–' : pct(x.rate)}</b>
                 </button>
               ))}
             </div>
@@ -80,7 +80,7 @@ export function Roles() {
   const warnOf = (id: string) => insights.find((a) => a.id === `desc-${id}` || a.id === `presencia-${id}`)?.text;
   const sorted = [...reports].sort((a, b) => (b.now.rate ?? -1) - (a.now.rate ?? -1));
   const weakest = [...reports].filter((r) => r.now.rate !== undefined).sort((a, b) => a.now.rate! - b.now.rate!)[0];
-  const lift = weakest?.now.habits.find((x) => x.rate < 1);
+  const lift = weakest?.now.habits.find((x) => x.rate < 1 && !x.early);
 
   return (
     <div>

@@ -47,7 +47,7 @@ export function detectedRoles(data: AppData): Role[] {
   return ROLE_PRESETS.filter((r) => keys.has(r.id));
 }
 
-export interface RoleHabitWeek { habit: Habit; rate: number; done: number; expected: number; weight: number }
+export interface RoleHabitWeek { habit: Habit; rate: number; done: number; expected: number; weight: number; /** todavía no toca esta semana (y no lo hiciste): no cuenta para el % */ early?: boolean }
 export interface RoleWeek { role: Role; rate?: number; habits: RoleHabitWeek[]; from: string; to: string; /** días de la semana en que viviste el rol (algo suyo hecho) */ days: number; span: number }
 
 /** Cuánto fuiste cada rol en una semana (hasta `until` si es la semana en curso). */
@@ -67,8 +67,9 @@ export function roleWeek(data: AppData, role: Role, weekStart: string, until?: s
       const days = Math.min(7, diffDays(to, weekStart) + 1);
       const fromCreated = h.createdAt > weekStart ? Math.max(0, diffDays(to, h.createdAt) + 1) : days;
       expected = (timesOn(h, weekStart) * fromCreated) / 7;
-      if (expected < 0.5) continue;
-      rows.push({ habit: h, done, expected: Math.round(expected * 10) / 10, rate: Math.min(1, done / expected), weight: wOf(h) });
+      // a principio de semana todavía no toca: si ya lo hiciste cuenta entero, si no, no cuenta en contra
+      if (expected < 0.5 && !done) { rows.push({ habit: h, done, expected: Math.round(expected * 10) / 10, rate: 0, weight: wOf(h), early: true }); continue; }
+      rows.push({ habit: h, done, expected: Math.round(expected * 10) / 10, rate: Math.min(1, done / Math.max(expected, 0.5)), weight: wOf(h) });
       continue;
     }
     for (let d = weekStart; d <= to; d = addDays(d, 1)) {
@@ -86,8 +87,9 @@ export function roleWeek(data: AppData, role: Role, weekStart: string, until?: s
   }
   // los no negociables pesan el doble; lo que solo "también suma" al rol, la mitad
   const w = (r: RoleHabitWeek) => (r.habit.nonNegotiable ? 2 : 1) * r.weight;
-  const tw = rows.reduce((s, r) => s + w(r), 0);
-  return { role, rate: tw ? rows.reduce((s, r) => s + r.rate * w(r), 0) / tw : undefined, habits: rows.sort((a, b) => a.rate - b.rate), from: weekStart, to, days: lived.size, span: diffDays(to, weekStart) + 1 };
+  const counted = rows.filter((r) => !r.early);
+  const tw = counted.reduce((s, r) => s + w(r), 0);
+  return { role, rate: tw ? counted.reduce((s, r) => s + r.rate * w(r), 0) / tw : undefined, habits: rows.sort((a, b) => a.rate - b.rate), from: weekStart, to, days: lived.size, span: diffDays(to, weekStart) + 1 };
 }
 
 export interface RoleReport {
