@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../lib/store';
 import type { CSSProperties } from 'react';
-import { rolesCompare, rolesInsights, rolesReport, type RoleReport } from '../lib/roles';
+import { paceOfRole, rolesCompare, rolesInsights, rolesReport, type RoleReport } from '../lib/roles';
 import { todayKey } from '../lib/date';
 import { navigate } from '../router';
 
@@ -33,12 +33,14 @@ export function RolesSummary({ which = 'now', style }: { which?: 'now' | 'last';
       <div className="card-head" style={{ marginBottom: 8 }}><div><h3 className="h3">🎭 Tus roles</h3>{sentence && <span className="sub">{sentence}</span>}</div><span className="muted" aria-hidden="true">›</span></div>
       <div className="col" style={{ gap: 6 }}>
         {reports.map((r) => {
-          const v = which === 'now' ? r.now.rate : r.history.at(-1);
+          const v = which === 'now' ? r.now.progress : r.history.at(-1);
+          const pace = which === 'now' ? paceOfRole(r.now.onTrack) : undefined;
           return (
             <div key={r.role.id} className="role-mini">
               <span className="small role-mini-name">{r.role.emoji} {r.role.name}</span>
               <div className="imp-bar grow"><span style={{ width: `${Math.round((v ?? 0) * 100)}%`, background: r.role.color }} /></div>
               <b className="small role-mini-pct">{pct(v)}</b>
+              {pace && <span className="tiny" style={{ color: pace === 'al día' ? 'var(--good)' : pace === 'atrasado' ? 'var(--bad)' : 'var(--warn)', minWidth: 14 }} title={pace}>{pace === 'al día' ? '✓' : '!'}</span>}
             </div>
           );
         })}

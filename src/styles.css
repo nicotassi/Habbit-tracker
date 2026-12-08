@@ -1311,3 +1311,4 @@ button.mode-chip { cursor: pointer; }
 .camino .page-head .seg::-webkit-scrollbar { display: none; }
 .camino .page-head .seg button { flex-shrink: 0; }
 @media (max-width: 400px) { .camino .page-head .seg button { padding: 6px 10px; } }
+.rh-right { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; }

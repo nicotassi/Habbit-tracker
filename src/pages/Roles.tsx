@@ -2,32 +2,39 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { activeHabits } from '../lib/stats';
 import { shortDate, todayKey } from '../lib/date';
-import { peopleStats, rolesCompare, rolesInsights, rolesReport, rolesSentence, type RoleReport } from '../lib/roles';
+import { PACE_LABEL, paceOfRole, peopleStats, rolesCompare, rolesInsights, rolesReport, rolesSentence, type HabitPace, type RoleReport } from '../lib/roles';
 import { peopleOf } from '../lib/people';
-import { RoleSpark, roleTone } from '../components/RolesCard';
+import { RoleSpark } from '../components/RolesCard';
 import { Empty, Ring } from '../components/ui';
 import { navigate } from '../router';
 
 const pct = (v?: number) => (v === undefined ? '–' : `${Math.round(v * 100)}%`);
 const TREND = { up: '▲ subiendo', down: '▼ bajando', flat: '= estable', new: '' } as const;
 
+const PACE_TONE: Record<HabitPace, string> = { hecho: 'var(--good)', 'al-dia': 'var(--good)', hoy: 'var(--ink-2)', pendiente: 'var(--ink-3)', 'no-toca': 'var(--ink-3)', atrasado: 'var(--warn)', 'no-llega': 'var(--bad)' };
+const paceTone = (v?: number) => (v === undefined ? 'var(--ink-3)' : v >= 0.85 ? 'var(--good)' : v >= 0.6 ? 'var(--warn)' : 'var(--bad)');
+
 function RoleCard({ r, warn }: { r: RoleReport; warn?: string }) {
   const [open, setOpen] = useState(false);
   const last = r.history.at(-1);
+  const pace = paceOfRole(r.now.onTrack);
   return (
     <div className="card role-card" style={{ ['--rc' as string]: r.role.color }}>
       <div className="row" style={{ gap: 14 }}>
-        <Ring value={r.now.rate ?? 0} size={64} stroke={6} color={r.role.color}>
+        <Ring value={r.now.progress ?? 0} size={64} stroke={6} color={r.role.color}>
           <span style={{ fontSize: 24 }}>{r.role.emoji}</span>
         </Ring>
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="row between" style={{ gap: 8 }}>
             <h3 className="h3" style={{ margin: 0 }}>{r.role.name}</h3>
-            <b className="role-pct" style={{ color: roleTone(r.now.rate) }}>{pct(r.now.rate)}</b>
+            <b className="role-pct">{pct(r.now.progress)}<span className="tiny muted"> de la semana</span></b>
+          </div>
+          <div className="tiny">
+            {pace ? <b style={{ color: paceTone(r.now.onTrack) }}>{pace === 'al día' ? '✓ Vas al día' : pace === 'atrasado' ? 'Vas atrasado' : 'Un poco atrasado'}</b> : <span className="muted">Todavía no toca nada</span>}
+            <span className="muted"> · {r.now.days} de {r.now.span} {r.now.span === 1 ? 'día' : 'días'} viviéndolo</span>
           </div>
           <div className="tiny muted">
-            {r.now.habits.length ? `Esta semana · ${r.now.days} de ${r.now.span} ${r.now.span === 1 ? 'día' : 'días'} viviéndolo` : 'Ningún hábito suma a este rol todavía'}
-            {last !== undefined && ` · la anterior ${pct(last)}`}
+            {last !== undefined && `La semana pasada ${pct(last)}`}
             {TREND[r.trend] && <span className={r.trend === 'up' ? 'delta-up' : r.trend === 'down' ? 'delta-down' : ''}> · {TREND[r.trend]}</span>}
           </div>
         </div>
@@ -37,22 +44,30 @@ function RoleCard({ r, warn }: { r: RoleReport; warn?: string }) {
         <span className="tiny muted">últimas {r.history.length} semanas + esta</span>
       </div>
       {warn && <div className="coach-note warn" style={{ marginTop: 10 }}><span className="cn-ico">⚠️</span><div className="small">{warn}</div></div>}
-      {r.now.habits.length > 0 && (
+      {r.now.habits.length > 0 ? (
         <>
-          <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => setOpen((v) => !v)}>{open ? 'Ocultar hábitos' : 'Ver qué suma'}</button>
+          <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => setOpen((v) => !v)}>{open ? 'Ocultar el detalle' : `Ver el detalle (${r.now.habits.length})`}</button>
           {open && (
             <div className="col" style={{ gap: 6, marginTop: 6 }}>
-              {[...r.now.habits].sort((a, b) => Number(!!a.early) - Number(!!b.early) || b.rate - a.rate).map((x) => (
+              {r.now.habits.map((x) => (
                 <button key={x.habit.id} className="role-habit" onClick={() => navigate(`habit-${x.habit.id}`)}>
-                  <span className="small grow" style={{ minWidth: 0, textAlign: 'left' }}>{x.habit.emoji} {x.habit.name}{x.habit.nonNegotiable && <span className="tiny muted"> ×2</span>}{x.weight < 1 && <span className="tiny muted"> · también suma (½){peopleOf(x.habit)[0] ? `, es sobre todo con ${peopleOf(x.habit)[0].name}` : ''}</span>}</span>
-                  <span className="tiny muted">{x.early ? 'todavía no toca' : `${x.done}/${x.expected}`}</span>
-                  <b className="small" style={{ color: x.early ? 'var(--ink-3)' : roleTone(x.rate), minWidth: 38, textAlign: 'right' }}>{x.early ? '–' : pct(x.rate)}</b>
+                  <span className="grow" style={{ minWidth: 0, textAlign: 'left' }}>
+                    <span className="small">{x.habit.emoji} {x.habit.name}</span>
+                    <span className="tiny muted" style={{ display: 'block' }}>
+                      {x.impLabel}{x.weight < 1 ? ` · suma la mitad${peopleOf(x.habit)[0] ? ` (es sobre todo con ${peopleOf(x.habit)[0].name})` : ''}` : ''}
+                      {x.pace !== 'hecho' && x.left > 0 && x.habit.kind !== 'avoid' ? ` · quedan ${x.left} ${x.left === 1 ? 'día' : 'días'}` : ''}
+                    </span>
+                  </span>
+                  <span className="rh-right">
+                    <b className="small">{x.habit.kind === 'avoid' ? `${x.done} de ${x.target} días` : `${x.done} de ${x.target}`}</b>
+                    <span className="tiny" style={{ color: PACE_TONE[x.pace] }}>{x.missed && x.pace !== 'hecho' ? `faltó ${x.missed} ${x.missed === 1 ? 'día' : 'días'}` : PACE_LABEL[x.pace]}</span>
+                  </span>
                 </button>
               ))}
             </div>
           )}
         </>
-      )}
+      ) : <p className="tiny muted" style={{ marginTop: 8 }}>Ningún hábito suma a este rol esta semana.</p>}
     </div>
   );
 }
@@ -78,9 +93,10 @@ export function Roles() {
   const sentence = rolesSentence(reports, 'now');
   const lastSentence = rolesCompare(reports, 'last');
   const warnOf = (id: string) => insights.find((a) => a.id === `desc-${id}` || a.id === `presencia-${id}`)?.text;
-  const sorted = [...reports].sort((a, b) => (b.now.rate ?? -1) - (a.now.rate ?? -1));
-  const weakest = [...reports].filter((r) => r.now.rate !== undefined).sort((a, b) => a.now.rate! - b.now.rate!)[0];
-  const lift = weakest?.now.habits.find((x) => x.rate < 1 && !x.early);
+  const RANK: Record<string, number> = { fe: 0, esposo: 1, padre: 2, atleta: 3, profesional: 4, aprendiz: 5, creativo: 6, amigo: 7 };
+  const sorted = [...reports].sort((a, b) => (RANK[a.role.id] ?? 9) - (RANK[b.role.id] ?? 9));
+  const weakest = [...reports].filter((r) => r.now.onTrack !== undefined).sort((a, b) => a.now.onTrack! - b.now.onTrack!)[0];
+  const lift = weakest?.now.habits.find((x) => x.pace === 'atrasado' || x.pace === 'no-llega');
 
   return (
     <div>
@@ -91,8 +107,8 @@ export function Roles() {
           <div className="serif coach-headline">{compare || sentence || 'Todavía no hay datos de esta semana'}</div>
           {compare && sentence && <div className="small" style={{ opacity: .85, marginTop: 6 }}>{sentence}</div>}
           {lastSentence && <div className="small" style={{ opacity: .75, marginTop: 6 }}>{lastSentence}</div>}
-          {weakest && lift && weakest.now.rate! < 0.75 && (
-            <div className="small" style={{ marginTop: 10 }}>🎯 Para levantar tu rol de {weakest.role.name}: {lift.habit.emoji} {lift.habit.name} ({lift.done}/{lift.expected} esta semana).</div>
+          {weakest && lift && weakest.now.onTrack! < 0.85 && (
+            <div className="small" style={{ marginTop: 10 }}>🎯 Para ponerte al día como {weakest.role.name}: {lift.habit.emoji} {lift.habit.name} ({lift.done} de {lift.target} esta semana, quedan {lift.left} {lift.left === 1 ? 'día' : 'días'}).</div>
           )}
         </div>
       </div>
@@ -125,8 +141,8 @@ export function Roles() {
       <p className="tiny muted" style={{ marginTop: 16 }}>
         Los roles salen solos de tus hábitos, por su nombre y su categoría (no tenés que configurar nada). Lo que hacés con alguien cuenta primero para tu rol con esa persona:
         “Entrenar Benja” es de Padre y también suma (la mitad) a Atleta. Lo que hacés “con tus hijos” cuenta para cada uno.
-        El % de un rol es cuánto cumpliste los hábitos que le suman esta semana (hasta hoy). Los no negociables pesan el doble.
-        Los de “X veces por semana” se miden contra lo esperable a esta altura de la semana, y lo que hacés de más en días que no te tocaban también suma.
+        El % es cuánto de la semana completa ya hiciste: “Tiempo con Lu, 2 por semana” con 1 hecho = 50%. “Vas al día” compara con lo que ya tendría que estar hecho según los días que pasaron (hoy no cuenta en contra hasta que termine).
+        El rol es el promedio de sus hábitos pesado por importancia: no negociable, de tu código o pilar según tus datos = 3; importante = 2; complemento = 1. Cada hábito pesa por lo que es, no por cuántas veces se repite.
       </p>
     </div>
   );

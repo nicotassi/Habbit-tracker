@@ -4,7 +4,8 @@
 import type { AppData, Habit, Role } from './types';
 import { activeHabits, entryOf, isDone, isScheduled, timesOn } from './stats';
 import { addDays, diffDays, todayKey, weekStartOf } from './date';
-import { activityOf, type Domain } from './impact';
+import { activityOf, impactRanking, type Domain } from './impact';
+import { orderOf } from './order';
 import { detectPeople, peopleOf, type Person, type Relation } from './people';
 import { metricValue } from './coach';
 
@@ -28,7 +29,9 @@ export function roleWeightsOf(h: Habit): Record<string, number> {
   const w: Record<string, number> = {};
   const ps = peopleOf(h);
   for (const p of ps) for (const r of REL_ROLE[p.relation]) w[r] = 1;
-  const act = DOMAIN_ROLE[activityOf(h)];
+  const dom = activityOf(h);
+  // lo "de la mente" que no es de Dios (leer un libro, estudiar) no es tu rol espiritual
+  const act = dom === 'espiritu' && orderOf(h) !== 'dios' && /le[eé]r|libro|lectura|estudi/i.test(h.name) ? 'aprendiz' : DOMAIN_ROLE[dom];
   if (act && !w[act]) w[act] = ps.length ? 0.5 : 1;
   // una categoría de familia sin nombre de persona
   if (!ps.length && /famil|v[ií]ncul|hijos|pareja/i.test(h.category)) { w.padre = 1; w.esposo = 1; }
@@ -47,49 +50,154 @@ export function detectedRoles(data: AppData): Role[] {
   return ROLE_PRESETS.filter((r) => keys.has(r.id));
 }
 
-export interface RoleHabitWeek { habit: Habit; rate: number; done: number; expected: number; weight: number; /** todavía no toca esta semana (y no lo hiciste): no cuenta para el % */ early?: boolean }
-export interface RoleWeek { role: Role; rate?: number; habits: RoleHabitWeek[]; from: string; to: string; /** días de la semana en que viviste el rol (algo suyo hecho) */ days: number; span: number }
+// ---------------- la semana de cada rol ----------------
+// Cómo se calcula (sin IA, explicable):
+// 1) Cada hábito tiene su meta de la SEMANA COMPLETA: "2 por semana" = 2; diario = los días que le tocan.
+//    Su avance es hecho/meta (1 de 2 = 50%). Nada se infla por estar a principio de semana.
+// 2) Aparte, "a esta altura": lo que ya tendría que estar hecho según los días que pasaron (sin contar hoy
+//    si todavía no lo hiciste). Con eso se dice si vas al día, atrasado, o si ya no llegás.
+// 3) El rol es el promedio de sus hábitos, pesado por la importancia de cada uno (no negociable / de tu
+//    código / pilar según tus datos = 3, importante = 2, complemento = 1) y por cuánto es de ese rol
+//    (1 = es del rol; ½ = también suma, como "Entrenar Benja" para Atleta). Cada hábito pesa por lo que
+//    es, no por cuántas veces se repite: un hábito diario no tapa a uno de 2 por semana.
 
-/** Cuánto fuiste cada rol en una semana (hasta `until` si es la semana en curso). */
-export function roleWeek(data: AppData, role: Role, weekStart: string, until?: string): RoleWeek {
-  const to = until && until < addDays(weekStart, 6) ? until : addDays(weekStart, 6);
+export type HabitPace = 'hecho' | 'al-dia' | 'hoy' | 'atrasado' | 'no-llega' | 'pendiente' | 'no-toca';
+export interface RoleHabitWeek {
+  habit: Habit;
+  /** cuánto es de este rol: 1 o 0,5 */
+  weight: number;
+  /** importancia: 3 pilar/no negociable/código, 2 importante, 1 complemento */
+  importance: number;
+  impLabel: string;
+  done: number;
+  /** meta de la semana completa */
+  target: number;
+  /** lo que ya tendría que estar hecho a esta altura */
+  due: number;
+  /** días que quedan (incluye hoy) en que todavía se puede hacer */
+  left: number;
+  /** días que tocaban y ya pasaron sin hacerlo (hábitos de días fijos) */
+  missed: number;
+  /** hecho / meta (0..1) */
+  progress: number;
+  pace: HabitPace;
+  /** compat: = progress */
+  rate: number;
+}
+export interface RoleWeek {
+  role: Role;
+  /** avance de la semana, pesado por importancia (0..1); = progress */
+  rate?: number;
+  progress?: number;
+  /** a esta altura: 1 = al día (0..1) */
+  onTrack?: number;
+  /** la semana ya terminó */
+  complete: boolean;
+  habits: RoleHabitWeek[];
+  from: string;
+  to: string;
+  /** días de la semana en que viviste el rol (algo suyo hecho) */
+  days: number;
+  span: number;
+}
+
+export type Importance = Map<string, { w: number; label: string }>;
+
+/** Importancia de cada hábito: lo que vos marcaste (no negociable, tu código) y lo que miden tus datos (pilar). */
+export function importanceOf(data: AppData, today = todayKey()): Importance {
+  const m: Importance = new Map();
+  const code = new Set((data.settings.code?.items ?? []).flatMap((i) => i.habitIds));
+  let ranking: ReturnType<typeof impactRanking> = [];
+  try { ranking = impactRanking(data, today); } catch { /* sin datos */ }
+  const tier = new Map(ranking.map((r) => [r.habit.id, r.tier]));
+  for (const h of activeHabits(data)) {
+    const t = tier.get(h.id);
+    if (h.nonNegotiable) m.set(h.id, { w: 3, label: 'no negociable' });
+    else if (code.has(h.id)) m.set(h.id, { w: 3, label: 'de tu código' });
+    else if (t === 'pilar') m.set(h.id, { w: 3, label: 'pilar' });
+    else if (t === 'importante') m.set(h.id, { w: 2, label: 'importante' });
+    // en el orden de Dios, lo de Dios y lo de tu casa nunca es un complemento
+    else if (orderOf(h) === 'dios' || orderOf(h) === 'casa') m.set(h.id, { w: 2, label: orderOf(h) === 'dios' ? 'importante · Dios' : 'importante · tu casa' });
+    else m.set(h.id, { w: 1, label: 'complemento' });
+  }
+  return m;
+}
+
+/** Un hábito en una semana: meta, hecho, lo que ya debería estar y si va al día. */
+export function habitWeek(data: AppData, h: Habit, weekStart: string, today = todayKey()): Omit<RoleHabitWeek, 'weight' | 'importance' | 'impLabel'> | undefined {
+  let missed = 0;
+  const end = addDays(weekStart, 6);
+  const first = h.createdAt > weekStart ? h.createdAt : weekStart;
+  if (first > end) return undefined;
+  const days: string[] = [];
+  for (let d = first; d <= end; d = addDays(d, 1)) days.push(d);
+  const past = (d: string) => d < today; // días ya cerrados
+  const doneOn = (d: string) => d <= today && isDone(h, entryOf(data.logs, d, h.id), d);
+  let target = 0, done = 0, due = 0, left = 0;
+  if (h.kind === 'avoid') {
+    const upto = days.filter((d) => d <= today);
+    target = upto.length; done = upto.filter(doneOn).length; due = target; left = 0;
+  } else if (h.frequency.type === 'perWeek') {
+    const times = timesOn(h, weekStart);
+    target = Math.max(1, Math.round((times * days.length) / 7));
+    done = Math.min(target, days.filter(doneOn).length);
+    const elapsed = days.filter(past).length;
+    due = (target * elapsed) / days.length;
+    left = days.filter((d) => d >= today).length;
+  } else {
+    const sched = days.filter((d) => isScheduled(h, d) && !entryOf(data.logs, d, h.id)?.skipped);
+    target = sched.length;
+    const extra = days.filter((d) => !sched.includes(d) && doneOn(d)).length; // lo que hiciste de más
+    done = Math.min(target, sched.filter(doneOn).length + extra);
+    due = sched.filter(past).length;
+    left = sched.filter((d) => d >= today && !doneOn(d)).length;
+    missed = Math.max(0, sched.filter((d) => past(d) && !doneOn(d)).length - extra);
+  }
+  if (!target) return undefined;
+  const dueNow = Math.min(target, due);
+  const progress = Math.min(1, done / target);
+  const todayDue = h.kind !== 'avoid' && h.frequency.type !== 'perWeek' && isScheduled(h, today) && today >= first && today <= end && !doneOn(today);
+  const weekly = h.frequency.type === 'perWeek';
+  const pace: HabitPace = done >= target ? 'hecho'
+    : !weekly && h.kind !== 'avoid' ? (missed >= 1 ? 'atrasado' : todayDue ? 'hoy' : done === 0 && dueNow < 0.5 ? 'no-toca' : 'al-dia')
+    : target - done > left ? 'no-llega'
+    : dueNow - done >= 0.75 ? 'atrasado'
+    : todayDue ? 'hoy'
+    : done === 0 && dueNow < 0.5 ? (h.frequency.type === 'perWeek' ? 'pendiente' : 'no-toca')
+    : 'al-dia';
+  return { habit: h, done, target, due: Math.round(dueNow * 10) / 10, left, missed, progress, pace, rate: progress };
+}
+
+/** Cuánto fuiste cada rol en una semana. */
+export function roleWeek(data: AppData, role: Role, weekStart: string, until?: string, imp: Importance = importanceOf(data, until)): RoleWeek {
+  const today = until ?? addDays(weekStart, 7);
+  const end = addDays(weekStart, 6);
+  const to = today < end ? today : end;
+  const complete = today > end;
   const habits = activeHabits(data).filter((h) => (roleWeightsOf(h)[role.id] ?? 0) > 0);
   const rows: RoleHabitWeek[] = [];
-  const wOf = (h: Habit) => roleWeightsOf(h)[role.id] ?? 0;
   const lived = new Set<string>();
-  for (const h of habits) if (wOf(h) >= 1 && h.kind !== 'avoid') for (let d = weekStart; d <= to; d = addDays(d, 1)) if (isDone(h, entryOf(data.logs, d, h.id), d)) lived.add(d);
   for (const h of habits) {
-    let done = 0;
-    let expected = 0;
-    if (h.frequency.type === 'perWeek') {
-      for (let d = weekStart; d <= to; d = addDays(d, 1)) if (isDone(h, entryOf(data.logs, d, h.id), d)) done++;
-      // semana en curso: lo esperable hasta hoy, proporcional a los días que pasaron
-      const days = Math.min(7, diffDays(to, weekStart) + 1);
-      const fromCreated = h.createdAt > weekStart ? Math.max(0, diffDays(to, h.createdAt) + 1) : days;
-      expected = (timesOn(h, weekStart) * fromCreated) / 7;
-      // a principio de semana todavía no toca: si ya lo hiciste cuenta entero, si no, no cuenta en contra
-      if (expected < 0.5 && !done) { rows.push({ habit: h, done, expected: Math.round(expected * 10) / 10, rate: 0, weight: wOf(h), early: true }); continue; }
-      rows.push({ habit: h, done, expected: Math.round(expected * 10) / 10, rate: Math.min(1, done / Math.max(expected, 0.5)), weight: wOf(h) });
-      continue;
-    }
-    for (let d = weekStart; d <= to; d = addDays(d, 1)) {
-      const e = entryOf(data.logs, d, h.id);
-      if (!isScheduled(h, d) || e?.skipped) {
-        // un extra en un día que no le tocaba también suma (sin pasar del 100%)
-        if (d >= h.createdAt && isDone(h, e, d) && h.kind !== 'avoid') done++;
-        continue;
-      }
-      expected++;
-      if (isDone(h, e, d)) done++;
-    }
-    if (!expected) continue;
-    rows.push({ habit: h, done, expected, rate: Math.min(1, done / expected), weight: wOf(h) });
+    const w = roleWeightsOf(h)[role.id] ?? 0;
+    if (w >= 1 && h.kind !== 'avoid') for (let d = weekStart; d <= to; d = addDays(d, 1)) if (isDone(h, entryOf(data.logs, d, h.id), d)) lived.add(d);
+    const hw = habitWeek(data, h, weekStart, complete ? addDays(end, 1) : today);
+    if (!hw) continue;
+    const i = imp.get(h.id) ?? { w: 1, label: 'complemento' };
+    rows.push({ ...hw, weight: w, importance: i.w, impLabel: i.label });
   }
-  // los no negociables pesan el doble; lo que solo "también suma" al rol, la mitad
-  const w = (r: RoleHabitWeek) => (r.habit.nonNegotiable ? 2 : 1) * r.weight;
-  const counted = rows.filter((r) => !r.early);
-  const tw = counted.reduce((s, r) => s + w(r), 0);
-  return { role, rate: tw ? counted.reduce((s, r) => s + r.rate * w(r), 0) / tw : undefined, habits: rows.sort((a, b) => a.rate - b.rate), from: weekStart, to, days: lived.size, span: diffDays(to, weekStart) + 1 };
+  const W = (r: RoleHabitWeek) => r.weight * r.importance;
+  const tw = rows.reduce((s, r) => s + W(r), 0);
+  const progress = tw ? rows.reduce((s, r) => s + r.progress * W(r), 0) / tw : undefined;
+  // al día: solo lo que ya tendría que estar (o ya hiciste)
+  const due = rows.filter((r) => r.due >= 0.5 || r.done > 0);
+  const td = due.reduce((s, r) => s + W(r), 0);
+  const onTrack = complete ? progress : td ? due.reduce((s, r) => s + Math.min(1, r.done / Math.max(r.due, 1)) * W(r), 0) / td : undefined;
+  const order: Record<HabitPace, number> = { 'no-llega': 0, atrasado: 1, hoy: 2, pendiente: 3, 'no-toca': 4, 'al-dia': 5, hecho: 6 };
+  return {
+    role, rate: progress, progress, onTrack, complete,
+    habits: rows.sort((a, b) => order[a.pace] - order[b.pace] || b.importance - a.importance),
+    from: weekStart, to, days: lived.size, span: diffDays(to, weekStart) + 1,
+  };
 }
 
 export interface RoleReport {
@@ -106,9 +214,10 @@ export function rolesReport(data: AppData, today = todayKey(), weeks = 6): RoleR
   const roles = detectedRoles(data);
   const ws = data.settings.weekStart;
   const thisWeek = weekStartOf(today, ws);
+  const imp = importanceOf(data, today);
   return roles.map((role) => {
-    const now = roleWeek(data, role, thisWeek, today);
-    const history = Array.from({ length: weeks }, (_, i) => roleWeek(data, role, addDays(thisWeek, -7 * (weeks - i))).rate);
+    const now = roleWeek(data, role, thisWeek, today, imp);
+    const history = Array.from({ length: weeks }, (_, i) => roleWeek(data, role, addDays(thisWeek, -7 * (weeks - i)), undefined, imp).progress);
     let lowStreak = 0;
     for (let i = history.length - 1; i >= 0; i--) { const v = history[i]; if (v !== undefined && v < 0.5) lowStreak++; else break; }
     const last = history.at(-1);
@@ -121,7 +230,7 @@ export function rolesReport(data: AppData, today = todayKey(), weeks = 6): RoleR
 /** Avisos de roles descuidados, con qué hábito lo levanta. */
 export function neglectedRoles(reports: RoleReport[]): { r: RoleReport; text: string; habit?: Habit }[] {
   return reports.filter((r) => r.lowStreak >= 2).map((r) => {
-    const weakest = r.now.habits[0]?.habit;
+    const weakest = [...r.now.habits].filter((x) => x.pace !== 'hecho').sort((a, b) => b.importance * b.weight - a.importance * a.weight)[0]?.habit;
     const lows = r.history.slice(-r.lowStreak).map((v) => `${Math.round((v ?? 0) * 100)}%`).join(', ');
     return {
       r, habit: weakest,
@@ -130,32 +239,49 @@ export function neglectedRoles(reports: RoleReport[]): { r: RoleReport; text: st
   });
 }
 
-/** "Esta semana estás siendo más Atleta que Espiritual". */
+export const PACE_LABEL: Record<HabitPace, string> = { hecho: 'completo', 'al-dia': 'al día', hoy: 'toca hoy', atrasado: 'atrasado', 'no-llega': 'ya no llega', pendiente: 'por hacer', 'no-toca': 'todavía no toca' };
+export const paceOfRole = (v?: number) => (v === undefined ? undefined : v >= 0.85 ? 'al día' : v >= 0.6 ? 'un poco atrasado' : 'atrasado');
+
+/** "Vas al día como Esposo y Padre; atrasado como Espiritual". En la semana en curso compara cómo vas a esta
+ *  altura (justo a mitad de semana); las semanas cerradas, lo que hiciste. */
 export function rolesCompare(reports: RoleReport[], which: 'now' | 'last' = 'now'): string {
   const xs = reports
-    .map((r) => ({ r, v: which === 'now' ? r.now.rate : r.history.at(-1) }))
+    .map((r) => ({ r, v: which === 'now' ? r.now.onTrack : r.history.at(-1) }))
     .filter((x): x is { r: RoleReport; v: number } => x.v !== undefined)
     .sort((a, b) => b.v - a.v);
   if (xs.length < 2) return '';
-  const hi = xs[0], lo = xs.at(-1)!;
-  const when = which === 'now' ? 'Esta semana estás siendo' : 'La semana pasada fuiste';
-  if (hi.v - lo.v < 0.15) return `${when} parejo en todos tus roles.`;
   const join = (ns: string[]) => (ns.length <= 1 ? ns.join('') : `${ns.slice(0, -1).join(', ')} y ${ns.at(-1)}`);
+  if (which === 'now') {
+    const ok = xs.filter((x) => x.v >= 0.85).map((x) => x.r.role.name);
+    const mid = xs.filter((x) => x.v >= 0.6 && x.v < 0.85).map((x) => x.r.role.name);
+    const behind = xs.filter((x) => x.v < 0.6).map((x) => x.r.role.name);
+    if (ok.length === xs.length) return 'Vas al día en todos tus roles.';
+    const parts = [ok.length ? `al día como ${join(ok)}` : '', mid.length ? `un poco atrás como ${join(mid)}` : '', behind.length ? `atrasado como ${join(behind)}` : ''].filter(Boolean);
+    const txt = parts.join('; ');
+    return `Vas ${txt}.`;
+  }
+  const hi = xs[0], lo = xs.at(-1)!;
+  if (hi.v - lo.v < 0.15) return 'La semana pasada fuiste parejo en todos tus roles.';
   const top = xs.filter((x) => hi.v - x.v < 0.05).slice(0, 2).map((x) => x.r.role.name);
   const low = xs.filter((x) => x.v - lo.v < 0.05 && !top.includes(x.r.role.name)).slice(-2).map((x) => x.r.role.name);
-  return `${when} más ${join(top)} que ${join(low)}.`;
+  return `La semana pasada fuiste más ${join(top)} que ${join(low)}.`;
 }
 
-/** "Esta semana fuiste 90% Atleta, 45% Esposo". */
+/** Lo concreto que falta en los roles atrasados: "Espiritual: Lectura profunda 0 de 3 (quedan 6 días)". */
 export function rolesSentence(reports: RoleReport[], which: 'now' | 'last' = 'now'): string {
-  const xs = reports
-    .map((r) => ({ r, v: which === 'now' ? r.now.rate : r.history.at(-1) }))
-    .filter((x): x is { r: RoleReport; v: number } => x.v !== undefined)
-    .sort((a, b) => b.v - a.v);
-  if (!xs.length) return '';
-  const parts = xs.map((x) => `${Math.round(x.v * 100)}% ${x.r.role.name}`);
-  const list = parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}`;
-  return `${which === 'now' ? 'Esta semana venís siendo' : 'La semana pasada fuiste'} ${list}.`;
+  if (which === 'last') {
+    const xs = reports.map((r) => ({ r, v: r.history.at(-1) })).filter((x): x is { r: RoleReport; v: number } => x.v !== undefined).sort((a, b) => b.v - a.v);
+    const parts = xs.map((x) => `${Math.round(x.v * 100)}% ${x.r.role.name}`);
+    return parts.length ? `La semana pasada: ${parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}`}.` : '';
+  }
+  const bits: string[] = [];
+  for (const r of [...reports].sort((a, b) => (a.now.onTrack ?? 1) - (b.now.onTrack ?? 1))) {
+    const miss = r.now.habits.filter((x) => (x.pace === 'atrasado' || x.pace === 'no-llega') && x.weight >= 1).slice(0, 2);
+    if (!miss.length) continue;
+    bits.push(`${r.role.name}: ${miss.map((x) => `${x.habit.name} ${x.done} de ${x.target}${x.missed ? ` (faltó ${x.missed} ${x.missed === 1 ? 'día' : 'días'})` : x.pace === 'no-llega' ? ' (ya no llega)' : ''}`).join(', ')}`);
+    if (bits.length >= 3) break;
+  }
+  return bits.length ? `Lo que falta: ${bits.join(' · ')}.` : '';
 }
 
 // ---------------- análisis más profundo ----------------
@@ -198,7 +324,7 @@ export function rolesInsights(data: AppData, today = todayKey()): RoleInsight[] 
   const out: RoleInsight[] = [];
   const reports = rolesReport(data, today, 3);
   // 1) el orden: un rol de menos prioridad por encima de uno de más (últimas 2 semanas + esta)
-  const avg = (r: RoleReport) => { const v = [...r.history.slice(-2), r.now.rate].filter((x): x is number => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined; };
+  const avg = (r: RoleReport) => { const v = [...r.history.slice(-2)].filter((x): x is number => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined; };
   let inv: { hi: RoleReport; lo: RoleReport; d: number; vh: number; vl: number } | undefined;
   for (const a of reports) for (const b of reports) {
     const ra = ROLE_RANK[a.role.id], rb = ROLE_RANK[b.role.id];
@@ -267,7 +393,7 @@ export function rolesInsights(data: AppData, today = todayKey()): RoleInsight[] 
   }
   // 5) cuántos días viviste cada rol esta semana (presencia, no solo %)
   for (const r of reports) {
-    if ((r.role.id === 'padre' || r.role.id === 'esposo') && r.now.span >= 5 && r.now.days <= 1) {
+    if ((r.role.id === 'padre' || r.role.id === 'esposo') && r.now.span >= 5 && r.now.days <= 1 && (r.now.onTrack ?? 1) < 0.6) {
       out.push({ id: `presencia-${r.role.id}`, icon: r.role.emoji, tone: 'warn', weight: 62, title: `Presencia como ${r.role.name}`, text: `Esta semana fuiste ${r.role.name} ${r.now.days === 0 ? 'ningún día' : 'un solo día'} de ${r.now.span}.` });
     }
   }
