@@ -2,7 +2,6 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useStore, getData } from './lib/store';
 import { navigate, useRoute } from './router';
 import { activeHabits, entryOf, isDone, isScheduled, nonNegotiableDay } from './lib/stats';
-import { evaluateHitos, HITOS } from './lib/hitos';
 import { setRestPlan } from './lib/rest';
 import { restingHabits } from './lib/order';
 import { faithSummary } from './lib/faith';
@@ -22,14 +21,10 @@ import { HabitForm } from './components/HabitForm';
 import { Today } from './pages/Today';
 import { Habits } from './pages/Habits';
 import { HabitDetail } from './pages/HabitDetail';
-import { Analytics } from './pages/Analytics';
 import { Mood } from './pages/Mood';
 import { Calendar } from './pages/Calendar';
 import { Focus } from './pages/Focus';
-import { Goals } from './pages/Goals';
-import { Achievements } from './pages/Achievements';
 import { Settings } from './pages/Settings';
-import { Coach } from './pages/Coach';
 import { LifeMap } from './pages/LifeMap';
 import { Day } from './pages/Day';
 import { Start } from './pages/Start';
@@ -152,23 +147,6 @@ function App() {
   }, []);
 
 
-  // Hitos de fidelidad (sobrios: una línea, sin confeti)
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const d = getData();
-      const { reached } = evaluateHitos(d);
-      const fresh = reached.filter((id) => !d.unlocked[id]);
-      if (!fresh.length) return;
-      const firstRun = !Object.keys(d.unlocked).some((k) => k.startsWith('h-'));
-      data.unlock(fresh);
-      if (!firstRun) fresh.slice(0, 2).forEach((id, i) => {
-        const h = HITOS.find((x) => x.id === id)!;
-        setTimeout(() => toast(`Hito: ${h.title}`, '✓'), i * 900);
-      });
-    }, 600);
-    return () => clearTimeout(t);
-  }, [data.logs, data.habits, data.rituals]); // eslint-disable-line
-
   // Recordatorios
   useEffect(() => {
     if (!data.settings.notifications) return;
@@ -222,14 +200,14 @@ function App() {
     switch (page) {
       case 'habits': return <Habits />;
       case 'habit': return <HabitDetail id={route[1]} />;
-      case 'analytics': return <Analytics />;
+      case 'analytics': return <Camino tab="guia" />;
       case 'mood': return <Mood />;
       case 'calendar': return <Calendar key={route[1]} initial={route[1]} />;
       case 'focus': return <Focus key={route[1]} habitId={route[1]} />;
-      case 'goals': return <Goals />;
-      case 'achievements': return <Achievements />;
+      case 'goals': return <Camino tab="guia" />;
+      case 'achievements': return <Camino tab="guia" />;
       case 'ajustes': return <Settings />;
-      case 'coach': return <Coach />;
+      case 'coach': return <Camino tab="guia" />;
       case 'roles': return <Camino tab="roles" />;
       case 'mapa': return <LifeMap />;
       case 'camino': return <Camino tab={route[1]} />;
@@ -241,7 +219,7 @@ function App() {
       default: return <Start />;
     }
   })();
-  const active = page === 'habit' ? 'habits' : page === 'ritual' || page === 'today' || page === 'dia' || page === 'tentacion' ? 'inicio' : ['coach', 'analytics', 'mapa', 'roles'].includes(page) ? 'camino' : page;
+  const active = page === 'habit' ? 'habits' : page === 'ritual' || page === 'today' || page === 'dia' || page === 'tentacion' ? 'inicio' : ['coach', 'analytics', 'mapa', 'roles', 'calendar', 'goals', 'achievements'].includes(page) ? 'camino' : page;
   const go = (id: string) => { setMore(false); navigate(id); };
 
   return (

@@ -16,7 +16,6 @@ import { buildGuide } from '../lib/guide';
 import { isRestDay } from '../lib/rest';
 import { activeHabits } from '../lib/stats';
 import { PrincipleLine, Word } from './Camino';
-import { codeDay, codeStatus, shortOf } from '../lib/code';
 
 function Reasons({ item }: { item: PlanItem }) {
   const rs = item.reasons.filter((r) => r.icon !== '🔒');
@@ -49,8 +48,6 @@ export function Start() {
   const rest = isRestDay(today);
   const gods = godHabitsOf(data);
   const g = godDay(data, today, gods);
-  const code = codeStatus(data, today);
-  const cday = code ? codeDay(data, today, code.code) : undefined;
   const hasAvoid = activeHabits(data).some((h) => h.kind === 'avoid');
   const saved = data.settings.saved ?? [];
   // en un día tranquilo, vuelve una de tus frases guardadas
@@ -90,7 +87,6 @@ export function Start() {
         <div className="hh-foot">
           <span>{plan.progress.done} de {plan.progress.total} hechos</span>
           <span className="hh-bar"><span style={{ width: `${Math.round(pct * 100)}%` }} /></span>
-          <button className="linkbtn" onClick={() => navigate('camino')}>Tu camino ›</button>
         </div>
       </section>
 
@@ -131,23 +127,6 @@ export function Start() {
         {godDone && !g.first && gods.length > 0 && <p className="tiny db-note">Mañana, que sea lo primero: antes del celular y de todo lo demás.</p>}
       </section>
 
-      {code && cday ? (
-        <button className="code-mini" onClick={() => navigate('camino/codigo')}>
-          <div className="row between" style={{ gap: 8 }}>
-            <span className="cmn-title">Mi código</span>
-            <span className="tiny muted">{code.dayN > code.code.days ? `${code.code.days} días cumplidos` : `día ${code.dayN} de ${code.code.days}`} · hoy {cday.done}/{cday.scheduled}</span>
-          </div>
-          <div className="cmn-items">
-            {cday.items.map((it) => <span key={it.item.key} className={`cmn-i ${!it.scheduled ? 'off' : it.done ? 'ok' : ''}`} title={it.item.title}>{!it.scheduled ? '–' : it.done ? '✓' : '○'} {shortOf(it.item)}</span>)}
-          </div>
-        </button>
-      ) : (
-        <button className="code-mini empty" onClick={() => navigate('camino/codigo')}>
-          <span className="cmn-title">Armá tu código de 30 días</span>
-          <span className="small muted">6 compromisos básicos, con tus hábitos. Un toque. ›</span>
-        </button>
-      )}
-
       {hasAvoid && (
         <button className="tempt-btn" onClick={() => navigate('tentacion')}>
           <span aria-hidden="true">🛡</span><span className="grow"><b>¿En tentación?</b> <span className="muted">Pará antes de decidir</span></span><span aria-hidden="true">›</span>
@@ -157,7 +136,6 @@ export function Start() {
       {rest && (
         <div className="rest-banner">
           <b>Día de reposo.</b> Lo de trabajo y entrenamiento descansa hoy. Dios, tu casa y descansar de verdad.
-          <button className="linkbtn" onClick={() => navigate('camino')}>Examen de la semana ›</button>
         </div>
       )}
 
@@ -190,16 +168,6 @@ export function Start() {
         </section>
 
         <div className="col" style={{ gap: 12, minWidth: 0 }}>
-          <button className="card camino-mini" onClick={() => navigate('camino')}>
-            <div className="eyebrow">Tu camino</div>
-            <div className="cm-stage">{guide.stage.name}</div>
-            <div className="cm-pillars">
-              {guide.pillars.map((p) => (
-                <div key={p.key}><span className="tiny muted">{p.label}</span><b className="small">{p.display}</b></div>
-              ))}
-            </div>
-            {guide.step?.step && <div className="small cm-step">→ {guide.step.step}</div>}
-          </button>
           {plan.needsCheckIn && due !== 'morning' && (
             <section className="card checkin">
               <div className="card-head" style={{ marginBottom: 8 }}><h3 className="h3">¿Cómo arrancás hoy?</h3><span className="sub">Así ajusto tu día</span></div>

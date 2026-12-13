@@ -1312,3 +1312,14 @@ button.mode-chip { cursor: pointer; }
 .camino .page-head .seg button { flex-shrink: 0; }
 @media (max-width: 400px) { .camino .page-head .seg button { padding: 6px 10px; } }
 .rh-right { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; }
+
+/* Camino · Cómo vas: calendario y números dentro de la misma vista */
+.cal-embed .card { border: 0; box-shadow: none; background: transparent; padding: 0; }
+.cal-embed .grid.g3 { gap: 18px; }
+.habit-nums { gap: 2px; }
+.hn-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) 40px 44px; align-items: center; gap: 10px; width: 100%; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; color: inherit; cursor: pointer; border-radius: 0; }
+.hn-row:last-child { border-bottom: 0; }
+.hn-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hn-pct { font-size: 13px; text-align: right; }
+.hn-trend { font-size: 12px; text-align: right; }
+.cal-stats .small { font-size: 12.5px; }

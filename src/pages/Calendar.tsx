@@ -7,7 +7,7 @@ import { ExtrasSection } from '../components/Extras';
 import { MoodLogger, moodFace } from '../components/MoodLogger';
 import { Ring } from '../components/ui';
 
-export function Calendar({ initial }: { initial?: string }) {
+export function Calendar({ initial, embedded }: { initial?: string; embedded?: boolean }) {
   const data = useStore();
   const [sel, setSel] = useState(initial ?? todayKey());
   const [cursor, setCursor] = useState(() => { const d = fromKey(initial ?? todayKey()); return new Date(d.getFullYear(), d.getMonth(), 1); });
@@ -21,19 +21,29 @@ export function Calendar({ initial }: { initial?: string }) {
   const monthStats = monthDays.reduce((a, d) => { const s = dayStats(data, d, habits); return { done: a.done + s.done, total: a.total + s.total, perfect: a.perfect + (s.total && s.done === s.total ? 1 : 0) }; }, { done: 0, total: 0, perfect: 0 });
   const s = dayStats(data, sel, habits);
 
+  const nav = (
+    <div className="row" style={{ gap: 6 }}>
+      <button className="btn icon" aria-label="Mes anterior" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}>‹</button>
+      <button className="btn sm" onClick={() => { const t = new Date(); setCursor(new Date(t.getFullYear(), t.getMonth(), 1)); setSel(today); }}>Hoy</button>
+      <button className="btn icon" aria-label="Mes siguiente" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}>›</button>
+    </div>
+  );
   return (
     <div>
-      <div className="page-head">
-        <div><div className="eyebrow">Calendario</div><h1 className="title"><em>{MONTHS[cursor.getMonth()]}</em> {cursor.getFullYear()}</h1></div>
-        <div className="row">
-          <button className="btn icon" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}>‹</button>
-          <button className="btn sm" onClick={() => { const t = new Date(); setCursor(new Date(t.getFullYear(), t.getMonth(), 1)); setSel(today); }}>Hoy</button>
-          <button className="btn icon" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}>›</button>
+      {embedded ? (
+        <div className="row between" style={{ gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+          <h3 className="h3" style={{ margin: 0 }}>Calendario · {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}</h3>
+          {nav}
         </div>
-      </div>
+      ) : (
+        <div className="page-head">
+          <div><div className="eyebrow">Calendario</div><h1 className="title"><em>{MONTHS[cursor.getMonth()]}</em> {cursor.getFullYear()}</h1></div>
+          {nav}
+        </div>
+      )}
       <div className="grid g3">
         <div className="card span2">
-          <div className="row wrap" style={{ gap: 20, marginBottom: 16 }}>
+          <div className={`row wrap ${embedded ? 'cal-stats' : ''}`} style={{ gap: embedded ? 12 : 20, marginBottom: 16 }}>
             <span className="small"><b>{monthStats.total ? Math.round((monthStats.done / monthStats.total) * 100) : 0}%</b> <span className="muted">cumplimiento del mes</span></span>
             <span className="small"><b>{monthStats.done}</b> <span className="muted">hábitos completados</span></span>
             <span className="small"><b>⭐ {monthStats.perfect}</b> <span className="muted">días perfectos</span></span>
@@ -67,7 +77,7 @@ export function Calendar({ initial }: { initial?: string }) {
             </div>
             <ExtrasSection date={sel} habits={habits} />
           </div>
-          <div className="card"><div className="card-head"><h3 className="h3">Ánimo</h3></div><MoodLogger date={sel} compact /></div>
+          {!embedded && <div className="card"><div className="card-head"><h3 className="h3">Ánimo</h3></div><MoodLogger date={sel} compact /></div>}
         </div>
       </div>
     </div>

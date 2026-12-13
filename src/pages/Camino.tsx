@@ -2,25 +2,25 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { buildGuide, type Guide, type GuideMsg } from '../lib/guide';
 import { ORDERS, type Order } from '../lib/order';
-import { todayKey, weekStartOf, shortDate, addDays } from '../lib/date';
-import { activeHabits } from '../lib/stats';
-import { isRestDay } from '../lib/rest';
-import { Empty, Seg, toast } from '../components/ui';
+import { todayKey, shortDate, addDays } from '../lib/date';
+import { activeHabits, completionRate } from '../lib/stats';
+import { Bar, Empty, Seg, toast } from '../components/ui';
 import { LEMA, DOMINIO, type Principle } from '../lib/principles';
+import { ideasReport } from '../lib/ideas';
+import { FindingList } from '../components/IdeaCard';
+import { Calendar } from './Calendar';
 import { CODE_DAYS, CODE_MAX, codeDay, codeStatus, suggestCode } from '../lib/code';
 import { navigate } from '../router';
 import { LifeMap } from './LifeMap';
 import { Roles } from './Roles';
-import { Coach } from './Coach';
-import { Analytics } from './Analytics';
 
-type Tab = 'guia' | 'roles' | 'mapa' | 'analisis' | 'numeros';
-const TABS: { v: Tab; l: string }[] = [{ v: 'guia', l: 'Guía' }, { v: 'roles', l: 'Roles' }, { v: 'mapa', l: 'Mapa' }, { v: 'analisis', l: 'Análisis' }, { v: 'numeros', l: 'Números' }];
+type Tab = 'guia' | 'roles' | 'mapa';
+const TABS: { v: Tab; l: string }[] = [{ v: 'guia', l: 'Cómo vas' }, { v: 'roles', l: 'Roles' }, { v: 'mapa', l: 'Mapa' }];
 
 const pct = (v?: number) => (v === undefined ? '–' : `${Math.round(v * 100)}%`);
 const tone = (v?: number) => (v === undefined ? 'var(--line-2)' : v >= 0.75 ? 'var(--good)' : v >= 0.5 ? 'var(--warn)' : 'var(--bad)');
 
-/** Camino: hacia dónde vas. La guía, el mapa y los análisis en un solo lugar. */
+/** Camino: hacia dónde vas. Cómo vas (guía, análisis, números y calendario), tus roles y el mapa. */
 export function Camino({ tab: initial }: { tab?: string }) {
   const [tab, setTabState] = useState<Tab>(TABS.some((t) => t.v === initial) ? (initial as Tab) : 'guia');
   const setTab = (t: Tab) => { setTabState(t); history.replaceState(null, '', `#camino-${t}`); };
@@ -33,8 +33,6 @@ export function Camino({ tab: initial }: { tab?: string }) {
       {tab === 'guia' && <GuideView />}
       {tab === 'roles' && <div className="embedded"><Roles /></div>}
       {tab === 'mapa' && <div className="embedded"><LifeMap /></div>}
-      {tab === 'analisis' && <div className="embedded"><Coach /></div>}
-      {tab === 'numeros' && <div className="embedded"><Analytics /></div>}
     </div>
   );
 }
@@ -97,26 +95,61 @@ function OrderBars({ g, week }: { g: Guide; week?: boolean }) {
   );
 }
 
-function WeeklyExam() {
-  const data = useStore();
-  const setReview = useStore((s) => s.setReview);
-  const today = todayKey();
-  const week = weekStartOf(today, data.settings.weekStart);
-  const prev = data.reviews[week];
-  const [wins, setWins] = useState(prev?.wins ?? '');
-  const [lessons, setLessons] = useState(prev?.lessons ?? '');
-  const [focus, setFocus] = useState(prev?.focus ?? '');
-  const save = () => { setReview({ week, wins, lessons, focus, rating: prev?.rating ?? 0 }); toast('Examen de la semana guardado', '✓'); };
+/** Tu orden: esta semana o las últimas dos, en una sola tarjeta. */
+function OrderCard({ g }: { g: Guide }) {
+  const [span, setSpan] = useState<'semana' | 'dos'>('semana');
   return (
-    <div className="card weekly-exam">
-      <div className="card-head"><div><h3 className="h3">Examen de la semana</h3><span className="sub">Semana del {shortDate(week)} · tres preguntas, una decisión</span></div></div>
-      <div className="col" style={{ gap: 10 }}>
-        <label className="field"><span className="label">¿Qué ordenó tu vida esta semana?</span><input className="input" value={wins} maxLength={200} onChange={(e) => setWins(e.target.value)} placeholder="Ej.: orar antes del celular" /></label>
-        <label className="field"><span className="label">¿Qué la desordenó?</span><input className="input" value={lessons} maxLength={200} onChange={(e) => setLessons(e.target.value)} placeholder="Ej.: acostarme tarde el jueves" /></label>
-        <label className="field"><span className="label">Una sola decisión para la semana que viene</span><input className="input" value={focus} maxLength={160} onChange={(e) => setFocus(e.target.value)} placeholder="Ej.: celular fuera del cuarto" /></label>
-        <button className="btn primary" style={{ alignSelf: 'flex-start' }} onClick={save}>Guardar</button>
+    <section className="card">
+      <div className="card-head">
+        <div><h3 className="h3">Tu orden</h3><span className="sub">{span === 'semana' ? 'Esta semana, hasta hoy' : 'Últimas dos semanas'}</span></div>
+        <Seg value={span} onChange={setSpan} options={[{ v: 'semana', l: 'Semana' }, { v: 'dos', l: '2 semanas' }]} />
       </div>
-    </div>
+      <OrderBars g={g} week={span === 'semana'} />
+    </section>
+  );
+}
+
+/** Tus hábitos: cumplimiento de los últimos 30 días y si sube o baja. */
+function HabitNumbers() {
+  const data = useStore();
+  const today = todayKey();
+  const ws = data.settings.weekStart;
+  const rows = useMemo(() => {
+    const from = addDays(today, -29), pFrom = addDays(today, -59), pTo = addDays(today, -30);
+    return activeHabits(data).map((h) => {
+      const rate = completionRate(h, data.logs, from, today, ws);
+      const trend = h.createdAt <= pFrom ? rate - completionRate(h, data.logs, pFrom, pTo, ws) : null;
+      return { h, rate, trend };
+    }).sort((a, b) => b.rate - a.rate);
+  }, [data, today, ws]);
+  return (
+    <section className="card">
+      <div className="card-head"><div><h3 className="h3">Tus hábitos</h3><span className="sub">Últimos 30 días · ▲▼ contra los 30 anteriores</span></div></div>
+      <div className="col habit-nums">
+        {rows.map(({ h, rate, trend }) => (
+          <button key={h.id} className="hn-row" onClick={() => navigate(`habit/${h.id}`)}>
+            <span className="hn-name"><span aria-hidden="true">{h.emoji}</span> {h.name}</span>
+            <span className="hn-bar"><Bar value={rate} color={h.color} /></span>
+            <b className="hn-pct">{Math.round(rate * 100)}%</b>
+            <span className={`hn-trend ${trend === null || Math.abs(trend) < 0.05 ? 'muted' : trend > 0 ? 'delta-up' : 'delta-down'}`}>{trend === null || Math.abs(trend) < 0.05 ? '=' : `${trend > 0 ? '▲' : '▼'} ${Math.abs(Math.round(trend * 100))}`}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Lo que descubrí: relaciones entre tu sueño, tu ánimo y tus hábitos (solo si hay). */
+function Findings() {
+  const data = useStore();
+  const r = useMemo(() => ideasReport(data), [data]);
+  if (!r.findings.length) return null;
+  return (
+    <section className="card">
+      <div className="card-head"><div><h3 className="h3">Lo que descubrí</h3><span className="sub">Tu sueño, tu ánimo y tus hábitos · últimas 8 semanas</span></div></div>
+      <FindingList items={r.findings.slice(0, 4)} />
+      <p className="tiny muted" style={{ margin: '10px 0 0' }}>Son relaciones en tus datos, no causas seguras.</p>
+    </section>
   );
 }
 
@@ -127,8 +160,6 @@ function GuideView() {
   if (!activeHabits(data).length) {
     return <div className="card"><Empty emoji="🧭" title="El camino empieza con tus hábitos"><p>Creá tus hábitos (empezando por tu tiempo con Dios) y la guía te va a ir mostrando cómo vas y hacia dónde ir.</p><button className="btn primary" onClick={() => navigate('habits')}>Ir a hábitos</button></Empty></div>;
   }
-  const lastWeek = data.reviews[weekStartOf(addDays(today, -7), data.settings.weekStart)];
-  const showWeekly = isRestDay(today) || new Date().getDay() === 0 || !!data.reviews[weekStartOf(today, data.settings.weekStart)];
   return (
     <div className="col" style={{ gap: 16 }}>
       <section className="hero camino-hero">
@@ -168,33 +199,21 @@ function GuideView() {
         <Word text={g.principle.verse.text} refText={g.principle.verse.ref} small />
       </section>
 
-      <CodeSection />
-      {lastWeek?.focus && <div className="card soft small">Tu decisión de la semana pasada: <b>{lastWeek.focus}</b></div>}
-
-      <div className="grid g2">
-        <section className="card">
-          <div className="card-head"><div><h3 className="h3">Lo que veo</h3><span className="sub">En tus últimas semanas, con tus datos</span></div></div>
-          <div className="col" style={{ gap: 10 }}>
-            {g.messages.length ? g.messages.slice(0, 6).map((m) => <Msg key={m.id} m={m} />) : <p className="small muted" style={{ margin: 0 }}>Todavía no hay suficiente para leer. Seguí cargando tus días.</p>}
-          </div>
-        </section>
-        <div className="col" style={{ gap: 16, minWidth: 0 }}>
-          <section className="card">
-            <div className="card-head"><div><h3 className="h3">Tu orden</h3><span className="sub">Últimas dos semanas</span></div></div>
-            <OrderBars g={g} />
-          </section>
-          <section className="card">
-            <div className="card-head"><div><h3 className="h3">Esta semana</h3><span className="sub">Hasta hoy</span></div></div>
-            <OrderBars g={g} week />
-          </section>
-          {showWeekly && <WeeklyExam />}
+      <section className="card">
+        <div className="card-head"><div><h3 className="h3">Lo que veo</h3><span className="sub">En tus últimas semanas, con tus datos</span></div></div>
+        <div className="col" style={{ gap: 10 }}>
+          {g.messages.length ? g.messages.slice(0, 5).map((m) => <Msg key={m.id} m={m} />) : <p className="small muted" style={{ margin: 0 }}>Todavía no hay suficiente para leer. Seguí cargando tus días.</p>}
         </div>
-      </div>
+      </section>
+
+      <OrderCard g={g} />
+      <section className="card cal-embed"><Calendar embedded /></section>
+      <HabitNumbers />
+      <Findings />
       <SavedPhrases />
       <p className="tiny muted">
-        Cómo se calcula: <b>Dios primero</b> = la oración fue lo primero que tildaste ese día (si lo cargás más tarde, ese día no cuenta). <b>Día fiel</b> = tu código completo (sin código: lo de Dios y tus no negociables).
-        <b> Volver</b> = cuántos días tardás en tener un día fiel después de caer. <b>Gobierno personal</b> = de lo que tocaba, lo que hiciste a su hora (dentro de su horario, o a la mañana/tarde si es de la mañana/tarde), sin saltearlo. <b>Noches largas</b> = algo cargado después de las 00:00.
-        La guía compara tus últimas 4 semanas con las anteriores.
+        <b>Dios primero</b>: la oración fue lo primero que marcaste ese día. <b>Día fiel</b>: hiciste lo de Dios y tus no negociables.
+        <b> Volver</b>: cuántos días tardás en recuperarte después de caer. <b>Gobierno personal</b>: lo que hiciste a su hora, sin saltearlo.
       </p>
     </div>
   );
