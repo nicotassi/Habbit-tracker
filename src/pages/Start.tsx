@@ -94,7 +94,7 @@ export function Start() {
         <button className={`ritual-cta ${due}`} onClick={() => navigate(due === 'evening' ? 'examen' : 'ritual/morning')}>
           <span className="rc-ico" aria-hidden="true">{due === 'morning' ? '☀' : '☾'}</span>
           <span className="grow" style={{ minWidth: 0 }}>
-            <b>{due === 'morning' ? 'Empezá el día con Dios' : 'Tu examen de la noche'}</b>
+            <b>{due === 'morning' ? 'Empezá el día con Dios' : 'Cerrá el día'}</b>
             <span className="small">{due === 'morning' ? 'Cómo amaneciste, lo primero y tu foco · 1 min' : 'Gracias, dónde estuvo Dios, lo que falló y mañana · 2 min'}</span>
           </span>
           <span className="rc-go">Empezar ›</span>
@@ -175,7 +175,7 @@ export function Start() {
             </section>
           )}
           {adapt && <AdaptCard s={adapt} />}
-          {ritual?.evening && <div className="card soft small">☾ Examen hecho{ritual.evening.sawGod ? ` · Viste a Dios en: ${ritual.evening.sawGod}` : ritual.evening.win ? ` · ${ritual.evening.win}` : ''}</div>}
+          {ritual?.evening && <div className="card soft small">☾ Día cerrado{ritual.evening.sawGod ? ` · Viste a Dios en: ${ritual.evening.sawGod}` : ritual.evening.win ? ` · ${ritual.evening.win}` : ''}</div>}
         </div>
       </div>
     </div>

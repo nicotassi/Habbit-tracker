@@ -40,3 +40,8 @@ export function restingHabits(data: AppData): string[] {
     .filter((h) => !h.nonNegotiable && (domainOf(h) === 'cuerpo' || domainOf(h) === 'trabajo'))
     .map((h) => h.id);
 }
+
+/** Agrupa por orden (Dios, tu casa, tu cuerpo, tu trabajo, lo demás), como en Hoy. Solo los grupos con algo. */
+export function groupByOrder<T>(items: T[], habitOf: (x: T) => Habit): { o: (typeof ORDERS)[number]; items: T[] }[] {
+  return ORDERS.map((o) => ({ o, items: items.filter((x) => orderOf(habitOf(x)) === o.key) })).filter((g) => g.items.length);
+}

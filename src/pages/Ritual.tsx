@@ -5,7 +5,7 @@ import { adaptSuggestions } from '../lib/adapt';
 import { noteForToday, ritualStreak, type RitualPart } from '../lib/rituals';
 import { dayStats } from '../lib/stats';
 import { godDay, godHabitsOf, isFaithful } from '../lib/faith';
-import { orderOf } from '../lib/order';
+import { groupByOrder, orderOf } from '../lib/order';
 import { verseFor } from '../lib/verses';
 import { slotFor } from '../lib/schedule';
 import { addDays, prettyDate, todayKey } from '../lib/date';
@@ -196,7 +196,7 @@ function Evening() {
       const grat = [...new Set([...(m?.gratitude ?? []), ...ts])].slice(0, 6);
       setMood(today, { gratitude: grat });
     }
-    toast('Examen hecho. Descansá en paz', '☾');
+    toast('Día cerrado. Descansá en paz', '☾');
     navigate('inicio');
   };
 
@@ -205,7 +205,7 @@ function Evening() {
       <div className="rit-head">
         <button className="btn ghost sm" onClick={() => navigate('inicio')}>✕ Cerrar</button>
         <Steps n={step} of={4} />
-        <span className="tiny muted">☾ Examen</span>
+        <span className="tiny muted">☾ Cierre del día</span>
       </div>
 
       {step === 0 && (
@@ -216,7 +216,14 @@ function Evening() {
           {pending.length ? (
             <>
               <p className="muted small">Marcá lo que hiciste y no cargaste. Si algo no se pudo por un motivo justo, salteálo desde ⋯.</p>
-              <div className="habit-list">{pending.map((i) => <HabitRow key={i.habit.id} habit={i.habit} date={today} />)}</div>
+              <div className="col" style={{ gap: 14 }}>
+                {groupByOrder(pending, (i) => i.habit).map(({ o, items }) => (
+                  <div key={o.key} className={`order-sec ${o.key}`}>
+                    <div className="order-head"><span className="oh-ico" aria-hidden="true">{o.icon}</span><span className="oh-title">{o.label}</span><span className="oh-hint">{o.hint}</span><span className="oh-count">{items.length}</span></div>
+                    <div className="habit-list">{items.map((i) => <HabitRow key={i.habit.id} habit={i.habit} date={today} />)}</div>
+                  </div>
+                ))}
+              </div>
             </>
           ) : (
             <div className="card soft"><p className="small" style={{ margin: 0 }}>Hiciste todo lo de hoy.</p></div>
@@ -288,7 +295,7 @@ function Evening() {
           </div>
           <div className="row" style={{ gap: 8 }}>
             <button className="btn" onClick={() => setStep(2)}>Atrás</button>
-            <button className="btn primary grow rit-go" onClick={finish}>☾ Terminar el examen</button>
+            <button className="btn primary grow rit-go" onClick={finish}>☾ Cerrar el día</button>
           </div>
         </section>
       )}

@@ -3,14 +3,14 @@ import { useStore } from './store';
 // Secciones de la app. Las de la barra de abajo (celular) las elige cada persona en "Editar pestañas".
 export const NAV = [
   { id: 'inicio', ico: '☀️', label: 'Hoy' },
-  { id: 'examen', ico: '🌙', label: 'Examen' },
+  { id: 'examen', ico: '🌙', label: 'Cierre' },
   { id: 'camino', ico: '🧭', label: 'Camino' },
   { id: 'habits', ico: '🌱', label: 'Hábitos' },
   { id: 'focus', ico: '🍅', label: 'Pomodoro' },
   { id: 'ajustes', ico: '⚙️', label: 'Ajustes' },
 ];
 
-/** Las 4 de siempre: Hoy, Examen, Camino, Hábitos (el resto en "Más"). */
+/** Las 4 de siempre: Hoy, Cierre, Camino, Hábitos (el resto en "Más"). */
 export const DEFAULT_TABS = ['inicio', 'examen', 'camino', 'habits'];
 export const MAX_TABS = 5;
 

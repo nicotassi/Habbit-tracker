@@ -69,7 +69,7 @@ export function Settings() {
               <option value="none">Sin día de reposo</option>
               {['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'].map((d, i) => <option key={i} value={i}>{d}</option>)}
             </select>
-            <span className="tiny muted" style={{ marginTop: 6 }}>Ese día descansan los hábitos de trabajo y entrenamiento (no cuentan como fallados). Dios, tu casa y tus no negociables siguen. Es el día del examen de la semana.</span>
+            <span className="tiny muted" style={{ marginTop: 6 }}>Ese día descansan los hábitos de trabajo y entrenamiento (no cuentan como fallados). Dios, tu casa y tus no negociables siguen.</span>
           </div>
           <Toggle label="🔔 Sonido al completar" on={settings.sound} set={(v) => setSettings({ sound: v })} />
         </div>

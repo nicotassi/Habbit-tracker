@@ -207,9 +207,9 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
   // examen de la noche
   const exam = Array.from({ length: 7 }, (_, i) => data.rituals?.[addDays(today, -1 - i)]?.evening).filter(Boolean).length;
   if (!learning && exam <= 2) {
-    add({ id: 'examen', icon: '☾', theme: 'examen', tone: 'info', weight: 46, title: 'Sin examen no hay orden',
-      text: `Hiciste el examen de la noche ${exam} ${exam === 1 ? 'vez' : 'veces'} esta semana. Dos minutos a la noche son los que ordenan el día siguiente.`,
-      step: 'Esta semana, el examen todas las noches antes de dormir.' });
+    add({ id: 'examen', icon: '☾', theme: 'examen', tone: 'info', weight: 46, title: 'Sin cierre no hay orden',
+      text: `Cerraste el día ${exam} ${exam === 1 ? 'vez' : 'veces'} esta semana. Dos minutos a la noche son los que ordenan el día siguiente.`,
+      step: 'Esta semana, cerrá el día todas las noches antes de dormir.' });
   }
 
   // la primera ficha (del mapa)
@@ -247,7 +247,7 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
       ? `Las mañanas después de esas noches, Dios fue primero ${ne.after.first} de ${ne.after.n}; las otras, ${ne.other.first} de ${ne.other.n}.` : undefined;
     add({ id: 'noche', icon: '☾', theme: 'descanso', tone: 'warn', weight: 74, p: 'noche', title: 'Las noches largas te desordenan',
       text: `En las últimas dos semanas, ${nights.length} noches pasaste la medianoche.`, evidence: ev,
-      step: 'A las 23:30, celular a cargar fuera del cuarto y examen. A las 00:00, a dormir.' });
+      step: 'A las 23:30, celular a cargar fuera del cuarto y cierre del día. A las 00:00, a dormir.' });
   }
 
   // rediseñar en vez de ejecutar
@@ -351,9 +351,9 @@ function todayLine(data: AppData, today: string, msgs: GuideMsg[], stage: Stage)
   if (isRestDay(today)) return pick('descanso', 'Hoy es día de reposo', 'Lo de trabajo y entrenamiento descansa. Hoy: Dios, tu casa y descansar de verdad.');
   if (g.scheduled && !g.done && hour < 13) return pick('primero', 'Lo primero', `Antes que todo lo demás: ${gods.filter((h) => !isDone(h, entryOf(data.logs, today, h.id), today)).map((h) => h.name).join(' y ')}.`, 'warn', hour < 9 ? 'deliberada' : undefined);
   if (y === false && !g.done) return pick('gracia', 'Hoy es un día nuevo', 'Ayer no salió. No hace falta recuperar todo: que no sean dos días seguidos.', 'warn', 'tropiezo');
-  if (hour >= 23 || hour < 4) return pick('descanso', 'Es hora de dormir', 'Examen, celular fuera del cuarto y a dormir. Mañana se gana esta noche.', 'warn', 'noche');
+  if (hour >= 23 || hour < 4) return pick('descanso', 'Es hora de dormir', 'Cerrá el día, celular fuera del cuarto y a dormir. Mañana se gana esta noche.', 'warn', 'noche');
   if (g.first) return { ...pick('fidelidad', 'Dios fue lo primero hoy', top?.step ? `Ahora, tu paso de la semana: ${top.step}` : 'Ahora, lo que sigue con el mismo corazón.', 'good'), principle: top?.principle };
-  if (hour >= 19) return pick('examen', 'Se termina el día', 'Antes de dormir, el examen: dar gracias, ver dónde estuvo Dios y entregar lo que falló.', 'info', 'noche');
+  if (hour >= 19) return pick('examen', 'Se termina el día', 'Antes de dormir, cerrá el día: dar gracias, ver dónde estuvo Dios y entregar lo que falló.', 'info', 'noche');
   if (top) return { theme: top.theme, title: top.title, text: top.step ?? top.text, tone: top.tone, verse: top.verse, principle: top.principle };
   return pick('fidelidad', 'Fiel en lo poco', 'Lo de hoy, hecho con el corazón. Eso alcanza.', 'info', stage.n === 1 ? 'ordinario' : 'gobierno');
 }

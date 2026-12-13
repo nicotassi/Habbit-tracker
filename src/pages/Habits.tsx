@@ -8,6 +8,7 @@ import { scheduleSummary } from '../lib/schedule';
 import { Empty, Ring, Seg, toast } from '../components/ui';
 import { navigate } from '../router';
 import { alertsOf, describeAlerts } from '../lib/alerts';
+import { groupByOrder, orderOf } from '../lib/order';
 
 export function freqLabel(h: Habit): string {
   if (h.frequency.type === 'daily') return 'Todos los días';
@@ -35,11 +36,16 @@ export function Habits() {
     .filter((h) => cat === 'Todas' || h.category === cat)
     .filter((h) => h.name.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => a.order - b.order);
-  const ordered = habits.filter((h) => !h.archived).sort((a, b) => a.order - b.order).map((h) => h.id);
+  const active = habits.filter((h) => !h.archived).sort((a, b) => a.order - b.order);
+  const ordered = active.map((h) => h.id);
+  // se mueve dentro de su grupo: cambia de lugar con el anterior o el siguiente del mismo orden
   const move = (id: string, dir: -1 | 1) => {
-    const i = ordered.indexOf(id);
-    const j = i + dir;
-    if (j < 0 || j >= ordered.length) return;
+    const h = active.find((x) => x.id === id);
+    if (!h) return;
+    const same = active.filter((x) => orderOf(x) === orderOf(h)).map((x) => x.id);
+    const k = same.indexOf(id) + dir;
+    if (k < 0 || k >= same.length) return;
+    const i = ordered.indexOf(id), j = ordered.indexOf(same[k]);
     const next = [...ordered];
     [next[i], next[j]] = [next[j], next[i]];
     reorderHabits(next);
@@ -74,33 +80,40 @@ export function Habits() {
       {list.length === 0 ? (
         <div className="card"><Empty emoji={view === 'active' ? '🌱' : '🗄️'} title={view === 'active' ? 'No hay hábitos todavía' : 'Nada archivado'} /></div>
       ) : (
-        <div className="habit-list">
-          {list.map((h) => {
-            const str = strength(h, logs, settings.weekStart);
-            const sched = scheduleSummary(h);
-            return (
-              <div key={h.id} className="habit-row habit-item" onClick={() => !sorting && navigate(`habit/${h.id}`)}>
-                <div className="habit-emoji" style={{ background: `color-mix(in srgb, ${h.color} 16%, transparent)` }}>{h.emoji}</div>
-                <div className="grow">
-                  <div className="habit-name">{h.name}</div>
-                  <div className="habit-meta">{h.nonNegotiable && <span className="m-nn">🔒 No negociable</span>}<span>{freqLabel(h)}</span>{sched && <span>🕐 {sched}</span>}{alertsOf(h).on && <span>🔔 {describeAlerts(h)}</span>}</div>
-                </div>
-                {sorting ? (
-                  <div className="row" style={{ gap: 2 }}>
-                    <button className="btn ghost icon" aria-label="Subir" onClick={(e) => { e.stopPropagation(); move(h.id, -1); }}>↑</button>
-                    <button className="btn ghost icon" aria-label="Bajar" onClick={(e) => { e.stopPropagation(); move(h.id, 1); }}>↓</button>
-                  </div>
-                ) : view === 'archived' ? (
-                  <button className="btn sm" onClick={(e) => { e.stopPropagation(); updateHabit(h.id, { archived: false }); toast('Restaurado', '🗄️'); }}>Restaurar</button>
-                ) : (
-                  <>
-                    <Ring value={str} size={34} stroke={4} color={h.color}><span className="tiny">{Math.round(str * 100)}</span></Ring>
-                    <span className="muted" aria-hidden="true">›</span>
-                  </>
-                )}
+        <div className="col" style={{ gap: 18 }}>
+          {groupByOrder(list, (h) => h).map(({ o, items }) => (
+            <div key={o.key} className={`order-sec ${o.key}`}>
+              <div className="order-head"><span className="oh-ico" aria-hidden="true">{o.icon}</span><span className="oh-title">{o.label}</span><span className="oh-hint">{o.hint}</span><span className="oh-count">{items.length}</span></div>
+              <div className="habit-list">
+                {items.map((h) => {
+                  const str = strength(h, logs, settings.weekStart);
+                  const sched = scheduleSummary(h);
+                  return (
+                    <div key={h.id} className="habit-row habit-item" onClick={() => !sorting && navigate(`habit/${h.id}`)}>
+                      <div className="habit-emoji" style={{ background: `color-mix(in srgb, ${h.color} 16%, transparent)` }}>{h.emoji}</div>
+                      <div className="grow">
+                        <div className="habit-name">{h.name}</div>
+                        <div className="habit-meta">{h.nonNegotiable && <span className="m-nn">🔒 No negociable</span>}<span>{freqLabel(h)}</span>{sched && <span>🕐 {sched}</span>}{alertsOf(h).on && <span>🔔 {describeAlerts(h)}</span>}</div>
+                      </div>
+                      {sorting ? (
+                        <div className="row" style={{ gap: 2 }}>
+                          <button className="btn ghost icon" aria-label="Subir" onClick={(e) => { e.stopPropagation(); move(h.id, -1); }}>↑</button>
+                          <button className="btn ghost icon" aria-label="Bajar" onClick={(e) => { e.stopPropagation(); move(h.id, 1); }}>↓</button>
+                        </div>
+                      ) : view === 'archived' ? (
+                        <button className="btn sm" onClick={(e) => { e.stopPropagation(); updateHabit(h.id, { archived: false }); toast('Restaurado', '🗄️'); }}>Restaurar</button>
+                      ) : (
+                        <>
+                          <Ring value={str} size={34} stroke={4} color={h.color}><span className="tiny">{Math.round(str * 100)}</span></Ring>
+                          <span className="muted" aria-hidden="true">›</span>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       )}
       {view === 'active' && list.length > 0 && !sorting && <p className="tiny muted" style={{ margin: '10px 2px 0' }}>El número es la fuerza de cada hábito (0 a 100). Tocá uno para ver su racha, estadísticas y opciones.</p>}

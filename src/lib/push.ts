@@ -110,9 +110,9 @@ export function buildPushPlan(data: AppData, now = new Date(), days = 7): PushIt
         if (isToday) {
           const pending = plan.items.filter((x) => !x.done && x.habit.kind !== 'avoid');
           const nn = nonNegotiableDay(data, date);
-          if (pending.length) body = `Te ${pending.length === 1 ? 'queda 1 hábito' : `quedan ${pending.length} hábitos`}${nn.pending.length ? ` (${list(nn.pending.map((h) => h.name))})` : ''}. Y después, tu examen: gracias, lo que falló y mañana.`;
+          if (pending.length) body = `Te ${pending.length === 1 ? 'queda 1 hábito' : `quedan ${pending.length} hábitos`}${nn.pending.length ? ` (${list(nn.pending.map((h) => h.name))})` : ''}. Y después, cerrá el día: gracias, lo que falló y mañana.`;
         }
-        out.push({ key: `e|${date}`, at: when.toISOString(), title: eLead ? `🌙 En ${leadLabel(eLead)}: tu examen` : '🌙 Tu examen', body, url: '#examen' });
+        out.push({ key: `e|${date}`, at: when.toISOString(), title: eLead ? `🌙 En ${leadLabel(eLead)}: cerrá el día` : '🌙 Cerrá el día', body, url: '#examen' });
       }
     }
   }
