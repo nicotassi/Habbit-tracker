@@ -6,6 +6,7 @@ import { addDays, diffDays, fromKey, MONTHS_SHORT, range, shortDate, todayKey, W
 import { Heatmap } from '../components/Heatmap';
 import { HabitForm } from '../components/HabitForm';
 import { HabitTrainings } from './Train';
+import { JournalCard } from '../components/JournalCard';
 import { askConfirm, ChartTooltip, Empty, Ring, Seg, Stat, toast } from '../components/ui';
 import { navigate } from '../router';
 import { freqLabel, kindLabel } from './Habits';
@@ -202,6 +203,7 @@ export function HabitDetail({ id }: { id: string }) {
         </div>
 
         <HabitTrainings habitId={h.id} />
+        <JournalCard habit={h} />
 
         <div className="card">
           <div className="card-head"><h3 className="h3">Notas</h3><span className="sub">{computed.notes.length}</span></div>

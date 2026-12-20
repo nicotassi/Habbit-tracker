@@ -30,6 +30,8 @@ export interface Habit {
   trackTime?: boolean;
   /** No negociable: lo que hay que hacer sí o sí (va primero y se destaca) */
   nonNegotiable?: boolean;
+  /** Anotar al hacerlo: al marcarlo se abre el cuaderno y cada vez queda una nota */
+  journal?: boolean;
   /** Metas anteriores (cuando se ajustó la meta): hasta esa fecha inclusive valía esa meta */
   goalLog?: { until: string; target?: number; times?: number }[];
   createdAt: string; // ISO date YYYY-MM-DD
@@ -190,6 +192,8 @@ export interface Settings {
   editLog?: string[];
   /** Entrenar: tus rutinas y las sesiones registradas */
   training?: import('./training').TrainingData;
+  /** Cuaderno: lo que anotaste al hacer tus hábitos (markdown) */
+  journal?: import('./journal').JournalEntry[];
 }
 
 export interface CodeItem { key: string; title: string; short?: string; habitIds: string[] }

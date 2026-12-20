@@ -9,6 +9,7 @@ import { rescueOf } from '../lib/forecast';
 import { fmtSlot, slotFor, slotStatus } from '../lib/schedule';
 import { fmtDuration, TimeButton } from './HabitTimer';
 import { routinesFor, fmtMin } from '../lib/training';
+import { openJournal } from '../lib/journal';
 
 
 function floatAt(_el: HTMLElement | null) { /* sin XP: el progreso es la fidelidad */ }
@@ -36,6 +37,8 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
   const trainable = useStore((s) => h.kind !== 'avoid' && routinesFor(s, h.id).length > 0);
   const training = useStore((s) => s.settings.training);
   const trained = (training?.sessions ?? []).filter((t) => t.date === date && t.habitId === h.id);
+  const journal = useStore((s) => s.settings.journal);
+  const notes = h.journal || journal?.length ? (journal ?? []).filter((n) => n.date === date && n.habitId === h.id) : [];
   const e = entryOf(logs, date, h.id);
   const done = isDone(h, e, date);
   const prog = progressOf(h, e, date);
@@ -105,6 +108,7 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
   if (h.kind === 'time') meta.push({ text: e?.seconds ? `⏱ ${fmtDuration(e.seconds)}${(e.value ?? 0) > 1 ? ` · ${e.value} veces` : ''}` : 'Sin tiempo registrado' });
   else if (e?.seconds) meta.push({ text: `⏱ ${fmtDuration(e.seconds)}` });
   if (trained.length) meta.unshift({ text: `🏋 ${trained.map((t) => t.name.split(' · ')[0]).join(', ')} · ${fmtMin(trained.reduce((a, t) => a + t.secs, 0))}`, cls: 'm-good' });
+  if (notes.length) meta.push({ text: `📓 ${notes.length === 1 ? 'Nota' : `${notes.length} notas`}`, cls: 'm-good' });
   if (e?.note) meta.push({ text: '📝' });
 
   return (
@@ -134,8 +138,12 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
       {trainable && date === todayKey() && <button className={`btn sm train-btn ${done ? 'ghost' : ''}`} onClick={() => navigate(`entrenar/${h.id}`)} aria-label={`Entrenar ${h.name}`}>▶{done ? '' : ' Entrenar'}</button>}
       {(h.trackTime || h.kind === 'time') && h.kind !== 'avoid' && date === todayKey() && !trainable && <TimeButton habit={h} />}
 
+      {h.journal && (h.kind !== 'check' || done) && h.kind !== 'avoid' && (
+        <button className="btn ghost icon journal-btn" onClick={() => openJournal(navigate, h.id, date)} aria-label="Escribir en el cuaderno" title="Escribir en el cuaderno">✎</button>
+      )}
+
       {h.kind === 'check' && (
-        <button className={`checkbtn ${done ? 'on' : ''}`} style={done ? { background: h.color } : undefined} onClick={(ev) => doCommit(done ? 0 : 1, ev.currentTarget)} aria-label="completar">
+        <button className={`checkbtn ${done ? 'on' : ''}`} style={done ? { background: h.color } : undefined} onClick={(ev) => (h.journal && !done && !extra ? openJournal(navigate, h.id, date) : doCommit(done ? 0 : 1, ev.currentTarget))} aria-label={h.journal && !done ? 'Escribir y completar' : 'completar'}>
           {done ? '✓' : ''}
         </button>
       )}
@@ -189,6 +197,11 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
               onClick={() => { setEntry(date, h.id, e?.skipped ? null : { value: 0, skipped: true, note: e?.note }); setMenu(false); toast(e?.skipped ? 'Salteo quitado' : 'Día salteado: no rompe tu racha', '⏸'); }}>
               ⏸ {e?.skipped ? 'Quitar salteo' : 'Saltear hoy (justificado)'}
             </button>
+            {h.kind !== 'avoid' && (
+              <button className="menu-item" onClick={() => { setMenu(false); openJournal(navigate, h.id, date); }}>
+                📓 Escribir en el cuaderno
+              </button>
+            )}
             <button className="menu-item"
               onClick={() => navigate(`focus/${h.id}`)}>
               ⏱ Sesión de foco

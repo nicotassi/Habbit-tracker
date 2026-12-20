@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useStore, getData } from './lib/store';
 import { navigate, useRoute } from './router';
 import { activeHabits, entryOf, isDone, isScheduled, nonNegotiableDay } from './lib/stats';
@@ -24,6 +24,7 @@ import { HabitDetail } from './pages/HabitDetail';
 import { Mood } from './pages/Mood';
 import { Calendar } from './pages/Calendar';
 import { Train } from './pages/Train';
+const Journal = lazy(() => import('./pages/Journal').then((m) => ({ default: m.Journal })));
 import { Focus } from './pages/Focus';
 import { Settings } from './pages/Settings';
 import { LifeMap } from './pages/LifeMap';
@@ -185,7 +186,7 @@ function App() {
     const k = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p); return; }
       const t = e.target as HTMLElement;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable || t.closest?.('[contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('.overlay')) return;
       if (e.key === 'n') { e.preventDefault(); setNewHabit(true); }
       const n = Number(e.key);
@@ -215,6 +216,7 @@ function App() {
       case 'examen': return <Ritual part="evening" />;
       case 'tentacion': return <Tentacion />;
       case 'entrenar': return <Train key={route[1] ?? ''} arg={route[1]} />;
+      case 'notas': return <Suspense fallback={<div className="small muted" style={{ padding: 20 }}>Abriendo tu cuaderno…</div>}><Journal key={route[1] ?? ''} arg={route[1]} /></Suspense>;
       case 'dia': return <Day />;
       case 'today': return <Today />;
       case 'ritual': return <Ritual part={route[1] === 'evening' ? 'evening' : 'morning'} />;

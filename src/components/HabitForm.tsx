@@ -173,6 +173,17 @@ export function HabitForm({ open, onClose, habit, preset }: { open: boolean; onC
           <span className={`switch ${d.nonNegotiable ? 'on' : ''}`} aria-hidden="true"><i /></span>
         </button>
 
+        {d.kind !== 'avoid' && (
+          <button type="button" className={`nn-toggle ${d.journal ? 'on' : ''}`} onClick={() => set({ journal: !d.journal })} aria-pressed={!!d.journal}>
+            <span className="nn-ico">📓</span>
+            <span className="grow" style={{ textAlign: 'left' }}>
+              <b>Anotar al hacerlo</b>
+              <span className="tiny muted" style={{ display: 'block' }}>{d.kind === 'check' ? 'Al marcarlo se abre una hoja para escribir (con formato).' : 'Aparece ✎ para escribir cada vez que lo hacés.'} Todo queda en tu cuaderno, con fecha, y se puede exportar.</span>
+            </span>
+            <span className={`switch ${d.journal ? 'on' : ''}`} aria-hidden="true"><i /></span>
+          </button>
+        )}
+
         {(d.kind === 'count' || d.kind === 'quantity') && (
           <div className="grid g2">
             <div className="field">
