@@ -23,6 +23,7 @@ import { Habits } from './pages/Habits';
 import { HabitDetail } from './pages/HabitDetail';
 import { Mood } from './pages/Mood';
 import { Calendar } from './pages/Calendar';
+import { Train } from './pages/Train';
 import { Focus } from './pages/Focus';
 import { Settings } from './pages/Settings';
 import { LifeMap } from './pages/LifeMap';
@@ -213,6 +214,7 @@ function App() {
       case 'camino': return <Camino tab={route[1]} />;
       case 'examen': return <Ritual part="evening" />;
       case 'tentacion': return <Tentacion />;
+      case 'entrenar': return <Train key={route[1] ?? ''} arg={route[1]} />;
       case 'dia': return <Day />;
       case 'today': return <Today />;
       case 'ritual': return <Ritual part={route[1] === 'evening' ? 'evening' : 'morning'} />;

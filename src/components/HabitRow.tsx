@@ -8,6 +8,7 @@ import { navigate } from '../router';
 import { rescueOf } from '../lib/forecast';
 import { fmtSlot, slotFor, slotStatus } from '../lib/schedule';
 import { fmtDuration, TimeButton } from './HabitTimer';
+import { routinesFor, fmtMin } from '../lib/training';
 
 
 function floatAt(_el: HTMLElement | null) { /* sin XP: el progreso es la fidelidad */ }
@@ -32,6 +33,9 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
   const setEntry = useStore((s) => s.setEntry);
   const updateHabit = useStore((s) => s.updateHabit);
   const [menu, setMenu] = useState(false);
+  const trainable = useStore((s) => h.kind !== 'avoid' && routinesFor(s, h.id).length > 0);
+  const training = useStore((s) => s.settings.training);
+  const trained = (training?.sessions ?? []).filter((t) => t.date === date && t.habitId === h.id);
   const e = entryOf(logs, date, h.id);
   const done = isDone(h, e, date);
   const prog = progressOf(h, e, date);
@@ -100,6 +104,7 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
   if (h.kind === 'check' && value > 1) meta.unshift({ text: `✓×${value} ${date === todayKey() ? 'hoy' : 'ese día'}`, cls: 'm-good' });
   if (h.kind === 'time') meta.push({ text: e?.seconds ? `⏱ ${fmtDuration(e.seconds)}${(e.value ?? 0) > 1 ? ` · ${e.value} veces` : ''}` : 'Sin tiempo registrado' });
   else if (e?.seconds) meta.push({ text: `⏱ ${fmtDuration(e.seconds)}` });
+  if (trained.length) meta.unshift({ text: `🏋 ${trained.map((t) => t.name.split(' · ')[0]).join(', ')} · ${fmtMin(trained.reduce((a, t) => a + t.secs, 0))}`, cls: 'm-good' });
   if (e?.note) meta.push({ text: '📝' });
 
   return (
@@ -126,7 +131,8 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
         </div>
       )}
 
-      {(h.trackTime || h.kind === 'time') && h.kind !== 'avoid' && date === todayKey() && <TimeButton habit={h} />}
+      {trainable && date === todayKey() && <button className={`btn sm train-btn ${done ? 'ghost' : ''}`} onClick={() => navigate(`entrenar/${h.id}`)} aria-label={`Entrenar ${h.name}`}>▶{done ? '' : ' Entrenar'}</button>}
+      {(h.trackTime || h.kind === 'time') && h.kind !== 'avoid' && date === todayKey() && !trainable && <TimeButton habit={h} />}
 
       {h.kind === 'check' && (
         <button className={`checkbtn ${done ? 'on' : ''}`} style={done ? { background: h.color } : undefined} onClick={(ev) => doCommit(done ? 0 : 1, ev.currentTarget)} aria-label="completar">

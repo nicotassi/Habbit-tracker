@@ -6,6 +6,7 @@ export const NAV = [
   { id: 'examen', ico: '🌙', label: 'Cierre' },
   { id: 'camino', ico: '🧭', label: 'Camino' },
   { id: 'habits', ico: '🌱', label: 'Hábitos' },
+  { id: 'entrenar', ico: '🥊', label: 'Entrenar' },
   { id: 'focus', ico: '🍅', label: 'Pomodoro' },
   { id: 'ajustes', ico: '⚙️', label: 'Ajustes' },
 ];

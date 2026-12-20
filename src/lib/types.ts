@@ -188,6 +188,8 @@ export interface Settings {
   urges?: { at: number; h?: string; r: 'ok' | 'fell' }[];
   /** días en que cambiaste tus hábitos (crear, editar, borrar) */
   editLog?: string[];
+  /** Entrenar: tus rutinas y las sesiones registradas */
+  training?: import('./training').TrainingData;
 }
 
 export interface CodeItem { key: string; title: string; short?: string; habitIds: string[] }
