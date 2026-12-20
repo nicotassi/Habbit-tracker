@@ -4,6 +4,7 @@ import { navigate } from '../router';
 import { prettyDate, shortDate, todayKey, addDays } from '../lib/date';
 import { Empty, Modal, Ring, Seg, askConfirm, toast } from '../components/ui';
 import { addTime } from '../components/HabitTimer';
+import { entryOf, isDone } from '../lib/stats';
 import {
   KIND_COLOR, KIND_LABEL, addSession, circuitSteps, deleteRoutine, deleteSession, fmtClock, fmtMin, lastSession, newRoutineId,
   routineSummary, routinesOf, saveRoutine, sessionsOf, trainHabits, trainingStats, updateSession,
@@ -117,7 +118,10 @@ function Home({ habitId, initialTab }: { habitId?: string; initialTab: 'rutinas'
           {habit && (
             <div className="train-for">
               <span>Elegí la rutina para <b>{habit.emoji} {habit.name}</b>. Al terminar, queda marcado.</span>
-              <button className="linkbtn tiny" onClick={() => navigate('entrenar')}>Ver todas</button>
+              <span className="row" style={{ gap: 12 }}>
+                {!isDone(habit, entryOf(data.logs, todayKey(), habit.id), todayKey()) && <button className="linkbtn tiny" onClick={() => { addTime(habit, todayKey(), 0, true); toast(`${habit.name} hecho`, '✓'); history.length > 1 ? history.back() : navigate('inicio'); }}>Marcar hecho sin entrenador</button>}
+                <button className="linkbtn tiny" onClick={() => navigate('entrenar')}>Ver todas</button>
+              </span>
             </div>
           )}
           {list.length === 0 && (

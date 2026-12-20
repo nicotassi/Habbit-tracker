@@ -92,7 +92,7 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
       detail: !gods.length ? 'Creá un hábito de oración o lectura de la Biblia.' : 'Que la oración sea lo primero que hacés en el día.',
     },
     {
-      key: 'fiel', label: 'Fidelidad', value: s.fidelity !== undefined ? Math.min(1, s.fidelity / 0.85) : undefined,
+      key: 'fiel', label: 'Días fieles', value: s.fidelity !== undefined ? Math.min(1, s.fidelity / 0.85) : undefined,
       display: s.days ? `${s.faithful} de ${s.days} días` : 'sin datos', target: 'Meta: 85% de los días',
       detail: 'Día fiel = Dios y tus no negociables hechos.',
     },
@@ -102,8 +102,8 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
       target: 'Meta: volver al día siguiente', detail: 'Cuánto tardás en volver a un día fiel cuando caés.',
     },
     {
-      key: 'gobierno', label: 'Gobierno personal', value: gov.rate !== undefined && gov.total >= 10 ? Math.min(1, gov.rate / 0.8) : undefined,
-      display: gov.rate !== undefined && gov.total >= 10 ? `${pc(gov.rate)} a su hora` : '—', target: 'Meta: 80% de lo que decidís, cuando lo decidís',
+      key: 'gobierno', label: 'A su hora', value: gov.rate !== undefined && gov.total >= 10 ? Math.min(1, gov.rate / 0.8) : undefined,
+      display: gov.rate !== undefined && gov.total >= 10 ? `${pc(gov.rate)} de las veces` : '—', target: 'Meta: 80% de lo que decidís, cuando lo decidís',
       detail: 'Lo que decidiste vs lo que hiciste a su hora, sin correrlo ni saltearlo.',
     },
   ];
@@ -148,9 +148,9 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
   if (s.fidelity !== undefined && prev.fidelity !== undefined && prev.days >= 10) {
     const d = s.fidelity - prev.fidelity;
     if (d >= 0.12) add({ id: 'up', icon: '↗', theme: 'perseverancia', tone: 'good', weight: 45, title: 'Estás creciendo',
-      text: `Tu fidelidad pasó de ${pc(prev.fidelity)} a ${pc(s.fidelity)} en el último mes. Lo que Dios empezó, lo va a terminar.` });
+      text: `Tus días fieles pasaron del ${pc(prev.fidelity)} al ${pc(s.fidelity)} en el último mes. Lo que Dios empezó, lo va a terminar.` });
     if (d <= -0.15) add({ id: 'down', icon: '↘', theme: 'gracia', tone: 'warn', weight: 80, p: 'ordinario', title: 'Te estás alejando del ritmo',
-      text: `Tu fidelidad bajó de ${pc(prev.fidelity)} a ${pc(s.fidelity)} en el último mes. No es para culparte: es para volver hoy.`,
+      text: `Tus días fieles bajaron del ${pc(prev.fidelity)} al ${pc(s.fidelity)} en el último mes. No es para culparte: es para volver hoy.`,
       step: code ? 'Volvé a lo esencial esta semana: tu código, en su versión mínima. Nada más.' : `Volvé a lo esencial esta semana: ${godName} y tus no negociables. Nada más.` });
   }
 
@@ -271,7 +271,7 @@ export function buildGuide(data: AppData, today = todayKey()): Guide {
       ].filter(Boolean).join(' ');
       add({ id: `caida-${f.habit.id}`, icon: '🛡', theme: 'fuerza', tone: recent >= 3 ? 'bad' : 'warn', weight: recent >= 3 ? 86 : 70, p: 'estimulos', title: `${name}: caíste ${recent} ${recent === 1 ? 'vez' : 'veces'}`,
         text: `En las últimas dos semanas. No es para condenarte: es para ver qué hay alrededor y cortarlo antes.`, evidence: ev || undefined,
-        step: f.night >= 2 || f.afterLate >= 2 ? 'De noche, el celular fuera del cuarto. Y cuando aparezca, tocá “Tentación” antes de decidir.' : 'Cuando aparezca, tocá “Tentación” en Hoy antes de decidir: 10 minutos y la salida.' });
+        step: f.night >= 2 || f.afterLate >= 2 ? 'De noche, el celular fuera del cuarto. Y cuando aparezca, tocá el escudo 🛡 de Hoy antes de decidir.' : 'Cuando aparezca, tocá el escudo 🛡 en Hoy antes de decidir: 10 minutos y la salida.' });
     } else if (f.resisted >= 3) {
       add({ id: `resiste-${f.habit.id}`, icon: '🛡', theme: 'fuerza', tone: 'good', weight: 36, p: 'confiable', title: `${name}: estás resistiendo`,
         text: `Resististe ${f.resisted} veces y no caíste en dos semanas. Fiel es Dios: dio la salida y la tomaste.` });

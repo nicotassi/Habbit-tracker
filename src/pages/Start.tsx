@@ -3,7 +3,6 @@ import { useStore } from '../lib/store';
 import { buildDayPlan, greetingFor, type PlanItem } from '../lib/engine';
 import { prettyDate, todayKey } from '../lib/date';
 import { HabitRow } from '../components/HabitRow';
-import { MoodLogger } from '../components/MoodLogger';
 import { Empty } from '../components/ui';
 import { navigate } from '../router';
 import { adaptSuggestions } from '../lib/adapt';
@@ -75,33 +74,29 @@ export function Start() {
           <div className="eyebrow">{prettyDate(today)}{rest ? ' · día de reposo' : ''}</div>
           <h1 className="title today-title">{greetingFor()}{name ? <>, <em>{name}</em></> : ''}.</h1>
         </div>
+        {hasAvoid && <button className="btn ghost icon tempt-ico" onClick={() => navigate('tentacion')} title="¿En tentación? Pará antes de decidir" aria-label="¿En tentación? Pará antes de decidir">🛡</button>}
         <button className="btn ghost sm" onClick={() => navigate('today')} title="Cargar otro día">Otro día ›</button>
       </div>
 
-      {/* la guía: lo que corresponde ahora + una palabra */}
+      {/* la guía: lo que corresponde ahora + una palabra; a la mañana y a la noche, el ritual */}
       <section className={`hoy-hero ${guide.today.tone}`}>
         <div className="hh-kicker">{guide.today.title}</div>
         <div className="hh-text">{guide.today.text}</div>
         {guide.today.principle && <PrincipleLine p={guide.today.principle} small />}
         <Word text={word.text} refText={word.ref} />
+        {lastNight && !ritual?.morning && <div className="small hh-note">Anoche te anotaste: <b>{lastNight}</b></div>}
+        {due && (
+          <button className={`hh-ritual ${due}`} onClick={() => navigate(due === 'evening' ? 'examen' : 'ritual/morning')}>
+            <span aria-hidden="true">{due === 'morning' ? '☀' : '☾'}</span>
+            <span className="grow" style={{ minWidth: 0 }}><b>{due === 'morning' ? 'Empezá el día con Dios' : 'Cerrá el día'}</b> <span className="hh-rsub">{due === 'morning' ? '· 1 min' : '· 2 min'}</span></span>
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
         <div className="hh-foot">
           <span>{plan.progress.done} de {plan.progress.total} hechos</span>
           <span className="hh-bar"><span style={{ width: `${Math.round(pct * 100)}%` }} /></span>
         </div>
       </section>
-
-      {due && (
-        <button className={`ritual-cta ${due}`} onClick={() => navigate(due === 'evening' ? 'examen' : 'ritual/morning')}>
-          <span className="rc-ico" aria-hidden="true">{due === 'morning' ? '☀' : '☾'}</span>
-          <span className="grow" style={{ minWidth: 0 }}>
-            <b>{due === 'morning' ? 'Empezá el día con Dios' : 'Cerrá el día'}</b>
-            <span className="small">{due === 'morning' ? 'Cómo amaneciste, lo primero y tu foco · 1 min' : 'Gracias, dónde estuvo Dios, lo que falló y mañana · 2 min'}</span>
-          </span>
-          <span className="rc-go">Empezar ›</span>
-        </button>
-      )}
-
-      {lastNight && !ritual?.morning && <div className="card soft small">📝 Anoche te anotaste: <b>{lastNight}</b></div>}
 
       {/* primero, Dios */}
       <section className={`dios-block ${godDone ? 'done' : ''}`}>
@@ -127,20 +122,7 @@ export function Start() {
         {godDone && !g.first && gods.length > 0 && <p className="tiny db-note">Mañana, que sea lo primero: antes del celular y de todo lo demás.</p>}
       </section>
 
-      {hasAvoid && (
-        <button className="tempt-btn" onClick={() => navigate('tentacion')}>
-          <span aria-hidden="true">🛡</span><span className="grow"><b>¿En tentación?</b> <span className="muted">Pará antes de decidir</span></span><span aria-hidden="true">›</span>
-        </button>
-      )}
-
-      {rest && (
-        <div className="rest-banner">
-          <b>Día de reposo.</b> Lo de trabajo y entrenamiento descansa hoy. Dios, tu casa y descansar de verdad.
-        </div>
-      )}
-
-      <div className="start-grid">
-        <section className="col" style={{ gap: 14, minWidth: 0 }}>
+      <section className="col hoy-list" style={{ gap: 14, minWidth: 0 }}>
           {ORDERS.filter((o) => o.key !== 'dios').map((o) => {
             const items = byOrder(o.key);
             if (!items.length) return null;
@@ -165,19 +147,8 @@ export function Start() {
             );
           })}
           <ExtrasSection date={today} habits={activeHabits(data)} />
-        </section>
-
-        <div className="col" style={{ gap: 12, minWidth: 0 }}>
-          {plan.needsCheckIn && due !== 'morning' && (
-            <section className="card checkin">
-              <div className="card-head" style={{ marginBottom: 8 }}><h3 className="h3">¿Cómo arrancás hoy?</h3><span className="sub">Así ajusto tu día</span></div>
-              <MoodLogger date={today} compact />
-            </section>
-          )}
           {adapt && <AdaptCard s={adapt} />}
-          {ritual?.evening && <div className="card soft small">☾ Día cerrado{ritual.evening.sawGod ? ` · Viste a Dios en: ${ritual.evening.sawGod}` : ritual.evening.win ? ` · ${ritual.evening.win}` : ''}</div>}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

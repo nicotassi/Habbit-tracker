@@ -1475,3 +1475,30 @@ button.mode-chip { cursor: pointer; }
   .pj-body li.md-task { list-style: none; margin-left: -5mm; }
   .pj-body hr { border: 0; border-top: 1px solid #ddd; margin: 4mm 0; }
 }
+
+/* ===== Simplificación: Hoy, una acción por hábito, Camino plegable, Registros ===== */
+.tempt-ico { font-size: 18px; flex-shrink: 0; }
+.hh-note { opacity: .85; }
+.hh-ritual { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 2px; padding: 11px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--gold, var(--accent)) 45%, transparent); background: color-mix(in srgb, var(--gold, var(--accent)) 14%, var(--surface)); color: inherit; text-align: left; cursor: pointer; font-size: 15px; }
+.hh-ritual.evening { border-color: color-mix(in srgb, #6b6fd6 40%, transparent); background: color-mix(in srgb, #6b6fd6 12%, var(--surface)); }
+.hh-rsub { color: var(--ink-3); font-size: 13px; }
+.checkbtn.opens { border-style: dashed; }
+.cb-tool { font-size: 13px; color: var(--ink-3); line-height: 1; }
+.tool-btn { font-size: 16px; flex-shrink: 0; }
+.reg-tabs { margin: -4px 0 14px; overflow-x: auto; scrollbar-width: none; }
+.reg-tabs::-webkit-scrollbar { display: none; }
+.reg-tabs .seg { white-space: nowrap; }
+.summary { display: flex; flex-direction: column; gap: 0; padding: 4px 18px; }
+.sum-row { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.sum-row:last-child { border-bottom: 0; }
+.sum-k { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.sum-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.sum-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sum-stat b { line-height: 1.25; overflow-wrap: anywhere; }
+.fold { padding: 0; overflow: hidden; }
+.fold-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 15px 18px; background: transparent; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.fold-head .grow { display: flex; flex-direction: column; gap: 2px; }
+.fold-title { font-size: 15.5px; }
+.fold-chev { font-size: 22px; color: var(--ink-3); transition: transform .2s; line-height: 1; }
+.fold.open .fold-chev { transform: rotate(90deg); }
+.fold-body { padding: 0 18px 18px; }

@@ -114,7 +114,7 @@ export function importanceOf(data: AppData, today = todayKey()): Importance {
     const t = tier.get(h.id);
     if (h.nonNegotiable) m.set(h.id, { w: 3, label: 'no negociable' });
     else if (code.has(h.id)) m.set(h.id, { w: 3, label: 'de tu código' });
-    else if (t === 'pilar') m.set(h.id, { w: 3, label: 'pilar' });
+    else if (t === 'pilar') m.set(h.id, { w: 3, label: 'clave para vos' });
     else if (t === 'importante') m.set(h.id, { w: 2, label: 'importante' });
     // en el orden de Dios, lo de Dios y lo de tu casa nunca es un complemento
     else if (orderOf(h) === 'dios' || orderOf(h) === 'casa') m.set(h.id, { w: 2, label: orderOf(h) === 'dios' ? 'importante · Dios' : 'importante · tu casa' });

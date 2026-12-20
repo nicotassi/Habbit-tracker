@@ -7,7 +7,8 @@ import { askText, chime, toast } from './ui';
 import { navigate } from '../router';
 import { rescueOf } from '../lib/forecast';
 import { fmtSlot, slotFor, slotStatus } from '../lib/schedule';
-import { fmtDuration, TimeButton } from './HabitTimer';
+import { fmtDuration, TimeButton, openTimeChooser, useStopwatch } from './HabitTimer';
+import { useTimer } from '../lib/timer';
 import { routinesFor, fmtMin } from '../lib/training';
 import { openJournal } from '../lib/journal';
 
@@ -38,6 +39,14 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
   const training = useStore((s) => s.settings.training);
   const trained = (training?.sessions ?? []).filter((t) => t.date === date && t.habitId === h.id);
   const journal = useStore((s) => s.settings.journal);
+  const isToday = date === todayKey();
+  const swMine = useStopwatch((s) => s.habitId === h.id);
+  const pomoMine = useTimer((s) => s.running && s.habitId === h.id);
+  const running = swMine || pomoMine;
+  // una sola acción por hábito: el tilde abre la herramienta que corresponde (entrenador, hoja o cronómetro)
+  const tool: 'train' | 'journal' | 'timer' | null = h.kind === 'avoid' || h.kind === 'time' ? null
+    : trainable && isToday ? 'train' : h.journal ? 'journal' : h.trackTime && isToday ? 'timer' : null;
+  const runTool = () => (tool === 'train' ? navigate(`entrenar/${h.id}`) : tool === 'journal' ? openJournal(navigate, h.id, date) : openTimeChooser(h.id));
   const notes = h.journal || journal?.length ? (journal ?? []).filter((n) => n.date === date && n.habitId === h.id) : [];
   const e = entryOf(logs, date, h.id);
   const done = isDone(h, e, date);
@@ -135,18 +144,22 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
         </div>
       )}
 
-      {trainable && date === todayKey() && <button className={`btn sm train-btn ${done ? 'ghost' : ''}`} onClick={() => navigate(`entrenar/${h.id}`)} aria-label={`Entrenar ${h.name}`}>▶{done ? '' : ' Entrenar'}</button>}
-      {(h.trackTime || h.kind === 'time') && h.kind !== 'avoid' && date === todayKey() && !trainable && <TimeButton habit={h} />}
-
-      {h.journal && (h.kind !== 'check' || done) && h.kind !== 'avoid' && (
-        <button className="btn ghost icon journal-btn" onClick={() => openJournal(navigate, h.id, date)} aria-label="Escribir en el cuaderno" title="Escribir en el cuaderno">✎</button>
+      {h.kind === 'time' && isToday && <TimeButton habit={h} />}
+      {h.kind !== 'time' && running && <TimeButton habit={h} />}
+      {h.kind !== 'check' && tool && !running && (
+        <button className="btn ghost icon tool-btn" onClick={runTool} aria-label={tool === 'train' ? 'Entrenar' : tool === 'journal' ? 'Escribir' : 'Iniciar'}>{tool === 'train' ? '▶' : tool === 'journal' ? '✎' : '⏱'}</button>
       )}
 
-      {h.kind === 'check' && (
-        <button className={`checkbtn ${done ? 'on' : ''}`} style={done ? { background: h.color } : undefined} onClick={(ev) => (h.journal && !done && !extra ? openJournal(navigate, h.id, date) : doCommit(done ? 0 : 1, ev.currentTarget))} aria-label={h.journal && !done ? 'Escribir y completar' : 'completar'}>
-          {done ? '✓' : ''}
-        </button>
-      )}
+      {h.kind === 'check' && (() => {
+        const opens = !done && !extra && !running && !!tool;
+        return (
+          <button className={`checkbtn ${done ? 'on' : ''} ${opens ? 'opens' : ''}`} style={done ? { background: h.color } : undefined}
+            onClick={(ev) => (opens ? runTool() : doCommit(done ? 0 : 1, ev.currentTarget))}
+            aria-label={opens ? (tool === 'train' ? 'Entrenar' : tool === 'journal' ? 'Escribir y completar' : 'Iniciar') : 'completar'}>
+            {done ? '✓' : opens ? <span className="cb-tool" aria-hidden="true">{tool === 'train' ? '▶' : tool === 'journal' ? '✎' : '⏱'}</span> : ''}
+          </button>
+        );
+      })()}
 
       {h.kind === 'avoid' && beforeStart && !e && (
         <div className="row" style={{ gap: 4 }}>
@@ -197,15 +210,26 @@ export function HabitRow({ habit: h, date, extra }: { habit: Habit; date: string
               onClick={() => { setEntry(date, h.id, e?.skipped ? null : { value: 0, skipped: true, note: e?.note }); setMenu(false); toast(e?.skipped ? 'Salteo quitado' : 'Día salteado: no rompe tu racha', '⏸'); }}>
               ⏸ {e?.skipped ? 'Quitar salteo' : 'Saltear hoy (justificado)'}
             </button>
-            {h.kind !== 'avoid' && (
+            {h.kind === 'check' && !done && tool && (
+              <button className="menu-item" onClick={(ev) => { setMenu(false); doCommit(1, ev.currentTarget); }}>
+                ✓ Marcar hecho
+              </button>
+            )}
+            {trainable && isToday && (tool !== 'train' || done) && (
+              <button className="menu-item" onClick={() => { setMenu(false); navigate(`entrenar/${h.id}`); }}>
+                🏋 Entrenar con una rutina
+              </button>
+            )}
+            {h.kind !== 'avoid' && (tool !== 'journal' || done) && (
               <button className="menu-item" onClick={() => { setMenu(false); openJournal(navigate, h.id, date); }}>
                 📓 Escribir en el cuaderno
               </button>
             )}
-            <button className="menu-item"
-              onClick={() => navigate(`focus/${h.id}`)}>
-              ⏱ Sesión de foco
-            </button>
+            {h.kind !== 'avoid' && h.kind !== 'time' && isToday && tool !== 'timer' && !running && (
+              <button className="menu-item" onClick={() => { setMenu(false); openTimeChooser(h.id); }}>
+                ⏱ Cronómetro o pomodoro
+              </button>
+            )}
             <button className="menu-item"
               onClick={() => navigate(`habit/${h.id}`)}>
               📊 Ver estadísticas

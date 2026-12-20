@@ -24,6 +24,7 @@ import { HabitDetail } from './pages/HabitDetail';
 import { Mood } from './pages/Mood';
 import { Calendar } from './pages/Calendar';
 import { Train } from './pages/Train';
+import { Registros } from './pages/Registros';
 const Journal = lazy(() => import('./pages/Journal').then((m) => ({ default: m.Journal })));
 import { Focus } from './pages/Focus';
 import { Settings } from './pages/Settings';
@@ -205,7 +206,7 @@ function App() {
       case 'analytics': return <Camino tab="guia" />;
       case 'mood': return <Mood />;
       case 'calendar': return <Calendar key={route[1]} initial={route[1]} />;
-      case 'focus': return <Focus key={route[1]} habitId={route[1]} />;
+      case 'focus': return route[1] ? <Focus key={route[1]} habitId={route[1]} /> : <Registros tab="focus"><Focus /></Registros>;
       case 'goals': return <Camino tab="guia" />;
       case 'achievements': return <Camino tab="guia" />;
       case 'ajustes': return <Settings />;
@@ -215,15 +216,19 @@ function App() {
       case 'camino': return <Camino tab={route[1]} />;
       case 'examen': return <Ritual part="evening" />;
       case 'tentacion': return <Tentacion />;
-      case 'entrenar': return <Train key={route[1] ?? ''} arg={route[1]} />;
-      case 'notas': return <Suspense fallback={<div className="small muted" style={{ padding: 20 }}>Abriendo tu cuaderno…</div>}><Journal key={route[1] ?? ''} arg={route[1]} /></Suspense>;
+      case 'registros': return <Registros tab="entrenar"><Train /></Registros>;
+      case 'entrenar': return route[1] && route[1] !== 'historial' ? <Train key={route[1]} arg={route[1]} /> : <Registros tab="entrenar"><Train key={route[1] ?? ''} arg={route[1]} /></Registros>;
+      case 'notas': {
+        const j = <Suspense fallback={<div className="small muted" style={{ padding: 20 }}>Abriendo tu cuaderno…</div>}><Journal key={route[1] ?? ''} arg={route[1]} /></Suspense>;
+        return route[1] && (route[1].startsWith('nueva-') || route[1].startsWith('n-')) ? j : <Registros tab="notas">{j}</Registros>;
+      }
       case 'dia': return <Day />;
       case 'today': return <Today />;
       case 'ritual': return <Ritual part={route[1] === 'evening' ? 'evening' : 'morning'} />;
       default: return <Start />;
     }
   })();
-  const active = page === 'habit' ? 'habits' : page === 'ritual' || page === 'today' || page === 'dia' || page === 'tentacion' ? 'inicio' : ['coach', 'analytics', 'mapa', 'roles', 'calendar', 'goals', 'achievements'].includes(page) ? 'camino' : page;
+  const active = page === 'habit' ? 'habits' : page === 'ritual' || page === 'today' || page === 'dia' || page === 'tentacion' ? 'inicio' : ['coach', 'analytics', 'mapa', 'roles', 'calendar', 'goals', 'achievements'].includes(page) ? 'camino' : ['entrenar', 'notas', 'focus'].includes(page) ? 'registros' : page;
   const go = (id: string) => { setMore(false); navigate(id); };
 
   return (
@@ -250,7 +255,7 @@ function App() {
         <div className="sidebar-foot">
           <button className="btn primary" style={{ width: '100%', marginBottom: 12 }} onClick={() => setNewHabit(true)}>+ Nuevo hábito</button>
           <div className="level-card" onClick={() => navigate('camino')} style={{ cursor: 'pointer' }}>
-            <div className="lv"><span>Fidelidad · últimos 40 días</span><b>{fid.days ? `${fid.faithful}/${fid.days}` : '–'}</b></div>
+            <div className="lv"><span>Días fieles · últimos 40</span><b>{fid.days ? `${fid.faithful}/${fid.days}` : '–'}</b></div>
             <div style={{ marginTop: 8 }}><Bar value={fid.fidelity ?? 0} /></div>
           </div>
         </div>
