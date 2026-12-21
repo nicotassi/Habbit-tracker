@@ -11,6 +11,7 @@ import { FindingList } from '../components/IdeaCard';
 import { Calendar } from './Calendar';
 import { CODE_DAYS, CODE_MAX, codeDay, codeStatus, suggestCode } from '../lib/code';
 import { navigate } from '../router';
+import { AnalysisLink } from '../components/AnalysisExport';
 import { LifeMap } from './LifeMap';
 import { Roles } from './Roles';
 
@@ -202,6 +203,13 @@ function GuideView() {
           </div>
         )}
       </section>
+
+      <button className="mes-link" onClick={() => navigate('mes')}>
+        <span aria-hidden="true">📅</span>
+        <span className="grow" style={{ minWidth: 0 }}><b>Resumen del mes</b><span className="small muted"> · cómo te fue mes a mes, para guardar en PDF</span></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <AnalysisLink />
 
       {g.messages.length > 1 && (
         <Fold id="veo" title="Todo lo que veo" sub={`${g.messages.length} cosas, con tus datos de las últimas semanas`}>

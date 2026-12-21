@@ -1,6 +1,6 @@
 import type { AppData, Entry, Habit, Logs, MoodEntry } from './types';
 import { addDays, diffDays, fromKey, range, todayKey, weekStartOf } from './date';
-import { restsOn } from './rest';
+import { pausedOn, restsOn } from './rest';
 
 export function entryOf(logs: Logs, date: string, habitId: string): Entry | undefined {
   return logs[date]?.[habitId];
@@ -107,14 +107,20 @@ export function streaks(h: Habit, logs: Logs, weekStart: 0 | 1, today = todayKey
     const thisW = weekStartOf(today, weekStart);
     let best = 0;
     let run = 0;
-    const weeks: boolean[] = [];
-    for (let w = startW; w <= thisW; w = addDays(w, 7)) weeks.push(weekCount(h, logs, w, weekStart) >= timesOn(h, w));
+    // una semana con días en pausa que no llegó a la cuota no corta la racha (queda neutra)
+    const weeks: (boolean | null)[] = [];
+    for (let w = startW; w <= thisW; w = addDays(w, 7)) {
+      const ok = weekCount(h, logs, w, weekStart) >= timesOn(h, w);
+      weeks.push(ok ? true : [0, 1, 2, 3, 4, 5, 6].some((i) => pausedOn(h.id, addDays(w, i))) ? null : false);
+    }
     weeks.forEach((ok) => {
+      if (ok === null) return;
       run = ok ? run + 1 : 0;
       best = Math.max(best, run);
     });
     let current = 0;
     for (let i = weeks.length - 1; i >= 0; i--) {
+      if (weeks[i] === null) continue;
       if (weeks[i]) current++;
       else if (i === weeks.length - 1) continue; // semana en curso sin terminar
       else break;
@@ -184,8 +190,10 @@ export function completionRate(h: Habit, logs: Logs, from: string, to: string, w
     let total = 0;
     for (let w = weekStartOf(from, weekStart); w <= to; w = addDays(w, 7)) {
       if (addDays(w, 6) < h.createdAt) continue;
+      const ratio = Math.min(1, weekCount(h, logs, w, weekStart) / timesOn(h, w));
+      if (ratio < 1 && [0, 1, 2, 3, 4, 5, 6].some((i) => pausedOn(h.id, addDays(w, i)))) continue; // semana en pausa
       total++;
-      met += Math.min(1, weekCount(h, logs, w, weekStart) / timesOn(h, w));
+      met += ratio;
     }
     return total ? met / total : 0;
   }

@@ -194,6 +194,10 @@ export interface Settings {
   training?: import('./training').TrainingData;
   /** Cuaderno: lo que anotaste al hacer tus hábitos (markdown) */
   journal?: import('./journal').JournalEntry[];
+  /** Pausas (viaje, enfermedad…): entre dos fechas solo se piden los hábitos que elegiste mantener */
+  pauses?: import('./pause').Pause[];
+  /** último resumen del mes que viste (YYYY-MM) */
+  monthSeen?: string;
 }
 
 export interface CodeItem { key: string; title: string; short?: string; habitIds: string[] }

@@ -15,6 +15,9 @@ import { buildGuide } from '../lib/guide';
 import { isRestDay } from '../lib/rest';
 import { activeHabits } from '../lib/stats';
 import { PrincipleLine, Word } from './Camino';
+import { PauseBanner } from './Pausa';
+import { MonthReadyCard } from './Mes';
+import { monthReady } from '../lib/monthly';
 
 function Reasons({ item }: { item: PlanItem }) {
   const rs = item.reasons.filter((r) => r.icon !== '🔒');
@@ -49,6 +52,7 @@ export function Start() {
   const g = godDay(data, today, gods);
   const hasAvoid = activeHabits(data).some((h) => h.kind === 'avoid');
   const saved = data.settings.saved ?? [];
+  const readyYm = useMemo(() => monthReady(data, today), [data.settings.monthSeen, data.logs, today]); // eslint-disable-line
   // en un día tranquilo, vuelve una de tus frases guardadas
   const quiet = !guide.today.principle && guide.today.tone !== 'warn' && guide.today.tone !== 'bad' && saved.length > 0;
   const word = quiet ? saved[[...today].reduce((a, c) => a + c.charCodeAt(0), 0) % saved.length] : { text: guide.today.verse.text, ref: guide.today.verse.ref };
@@ -77,6 +81,9 @@ export function Start() {
         {hasAvoid && <button className="btn ghost icon tempt-ico" onClick={() => navigate('tentacion')} title="¿En tentación? Pará antes de decidir" aria-label="¿En tentación? Pará antes de decidir">🛡</button>}
         <button className="btn ghost sm" onClick={() => navigate('today')} title="Cargar otro día">Otro día ›</button>
       </div>
+
+      <PauseBanner />
+      {readyYm && <MonthReadyCard ym={readyYm} />}
 
       {/* la guía: lo que corresponde ahora + una palabra; a la mañana y a la noche, el ritual */}
       <section className={`hoy-hero ${guide.today.tone}`}>

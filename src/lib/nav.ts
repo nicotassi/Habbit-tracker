@@ -7,6 +7,8 @@ export const NAV = [
   { id: 'camino', ico: '🧭', label: 'Camino' },
   { id: 'habits', ico: '🌱', label: 'Hábitos' },
   { id: 'registros', ico: '🗂️', label: 'Registros' },
+  { id: 'mes', ico: '📅', label: 'Resumen del mes' },
+  { id: 'pausa', ico: '✈️', label: 'Viaje o pausa' },
   { id: 'ajustes', ico: '⚙️', label: 'Ajustes' },
 ];
 

@@ -2,7 +2,7 @@ import { Fragment, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useStore, getData } from './lib/store';
 import { navigate, useRoute } from './router';
 import { activeHabits, entryOf, isDone, isScheduled, nonNegotiableDay } from './lib/stats';
-import { setRestPlan } from './lib/rest';
+import { setPausePlan, setRestPlan } from './lib/rest';
 import { restingHabits } from './lib/order';
 import { faithSummary } from './lib/faith';
 import { NavIcon } from './components/NavIcon';
@@ -25,6 +25,8 @@ import { Mood } from './pages/Mood';
 import { Calendar } from './pages/Calendar';
 import { Train } from './pages/Train';
 import { Registros } from './pages/Registros';
+import { Pausa } from './pages/Pausa';
+import { Mes } from './pages/Mes';
 const Journal = lazy(() => import('./pages/Journal').then((m) => ({ default: m.Journal })));
 import { Focus } from './pages/Focus';
 import { Settings } from './pages/Settings';
@@ -123,6 +125,8 @@ function App() {
     const s = data.settings;
     setRestPlan(s.restDay === null || s.restDay === undefined ? null : { day: s.restDay, from: s.restFrom ?? todayKey(), ids: restingHabits(data) });
   }, [data.habits, data.settings.restDay, data.settings.restFrom]); // eslint-disable-line
+  // pausas (viaje, enfermedad): también antes de dibujar
+  useMemo(() => setPausePlan(data.settings.pauses), [data.settings.pauses]);
   // nueva organización (Hoy · Examen · Camino · Hábitos): se aplica una sola vez
   useEffect(() => {
     if (data.settings.navV === 2) return;
@@ -216,6 +220,8 @@ function App() {
       case 'camino': return <Camino tab={route[1]} />;
       case 'examen': return <Ritual part="evening" />;
       case 'tentacion': return <Tentacion />;
+      case 'pausa': return <Pausa />;
+      case 'mes': return <Mes key={route[1] ?? ''} arg={route[1]} />;
       case 'registros': return <Registros tab="entrenar"><Train /></Registros>;
       case 'entrenar': return route[1] && route[1] !== 'historial' ? <Train key={route[1]} arg={route[1]} /> : <Registros tab="entrenar"><Train key={route[1] ?? ''} arg={route[1]} /></Registros>;
       case 'notas': {

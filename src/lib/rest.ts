@@ -9,8 +9,26 @@ export function setRestPlan(p: { day: number; from: string; ids: string[] } | nu
 
 const weekday = (date: string) => new Date(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)).getDay();
 
-/** ¿Este hábito descansa ese día? */
+// Pausas (viaje, enfermedad…): entre dos fechas, los hábitos que no elegiste mantener no se piden.
+// No cuentan para rachas, porcentajes ni días fieles. Los datos viven en settings.pauses (ver pause.ts).
+export interface PauseSpan { from: string; to: string; keep: string[] }
+let pauses: { from: string; to: string; keep: Set<string> }[] = [];
+
+export function setPausePlan(ps: PauseSpan[] | undefined) {
+  pauses = (ps ?? []).map((p) => ({ from: p.from, to: p.to, keep: new Set(p.keep) }));
+}
+
+/** ¿Este hábito está en pausa ese día? */
+export function pausedOn(habitId: string, date: string): boolean {
+  return pauses.some((p) => date >= p.from && date <= p.to && !p.keep.has(habitId));
+}
+
+/** ¿Ese día cae dentro de una pausa? */
+export const inPause = (date: string) => pauses.some((p) => date >= p.from && date <= p.to);
+
+/** ¿Este hábito descansa ese día? (día de reposo o pausa) */
 export function restsOn(habitId: string, date: string): boolean {
+  if (pausedOn(habitId, date)) return true;
   return !!plan && date >= plan.from && plan.ids.has(habitId) && weekday(date) === plan.day;
 }
 

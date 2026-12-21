@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { getData, useStore } from '../lib/store';
 import { buildDemo } from '../lib/demo';
+import { AnalysisLink } from '../components/AnalysisExport';
 import { copyBackup, exportCSV, exportJSON, parseBackup, readBackup } from '../lib/io';
 import type { AppData } from '../lib/types';
 import { askConfirm, askText, Seg, toast } from '../components/ui';
@@ -98,6 +99,7 @@ export function Settings() {
           <div className="card col" style={{ gap: 12 }}>
             <h3 className="h3">Tus datos</h3>
             <p className="small muted" style={{ margin: 0 }}>Todo se guarda en la nube con tu cuenta. También podés descargar o copiar un backup cuando quieras. {habits.length} hábitos · {Object.keys(moods).length} registros de ánimo.</p>
+            <AnalysisLink variant="btn" />
             <div className="row wrap">
               {!embedded && <button className="btn" onClick={exportJSON}>⬇️ Backup (JSON)</button>}
               {!embedded && <button className="btn" onClick={exportCSV}>📄 Exportar CSV</button>}
